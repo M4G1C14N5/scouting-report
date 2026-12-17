@@ -151,6 +151,19 @@ FBref seasons keep the original model: the position templates in `FEATURE_TEMPLA
 
 UI code lives in `src/ui/`: theme, charts, cached queries and views. Per-position metric lists, labels and number formats are all in `src/ui/metrics.py`, the one file to edit when the data source changes.
 
+### Teams section
+
+A **Section** dropdown under the header switches between Players and Teams. Teams covers the leagues with match stats (every Hub league except the USL Championship, USL League One and MLS NEXT Pro), European 2025-26 and 2026-27 and US 2026.
+
+- **Team profile**: style tags with the evidence behind each ("Possession 56%, 4th of 20"; a "proxy" chip where the measure stands in for something the data cannot see), the three teams it plays most like, its shape, its top-quarter measures, **Beware** (each weakness with its league percentile, whether that kind of weakness held up when tested, and the teams set up to punish it: likelihood, their players, how reliable they are), the fixture list, and home against away.
+- **Matchup**: from a fixture row or the sidebar's "Matchup against". Seen from either side: Danger, Opportunity, the record against teams that play like the opponent, the last six matches of both, the next meeting, and for a played meeting whether each flagged danger happened.
+- **Export report**: the profile or matchup as one HTML file with no outside links, ready to print to PDF.
+- **Notes** (this computer only): off unless `SCOUTING_NOTES=on` is set before starting the app; saved as Markdown under `~/soccer-data/scouting_notes/` (or `SCOUTING_NOTES_DIR`). The hosted site never shows them.
+
+Wording is a likelihood ("Likely threat", "Could become a threat"), never a prediction, and every page says the data does not know who is injured or suspended. A season still being played shows a "Data through" date; API-Football data currently stops at 1 Dec 2026.
+
+Every number is computed in the soccer-data repo and copied into nine BigQuery tables (`team_style_profile_v2`, `team_style_tags_v2`, `team_threats_v2` and others) by `scripts/load_team_tables.py`. The app reads them only through `src/teams_data.py`, which can also read the soccer-data warehouse file directly (`TEAMS_BACKEND=duckdb`), so moving the Teams section to another site means changing that one module.
+
 ### Screenshots
 
 ![Empty state](docs/screenshots/01-empty.png)
@@ -197,13 +210,29 @@ The app reads `outfield_all` and `goalkeeper_all` by default. Set `BQ_OUTFIELD_T
 .venv/Scripts/python gcp_loader.py
 ```
 
+**Load the team tables** (from the soccer-data warehouse; needs `requirements-dev.txt`; `--dry-run` reads and counts only)
+
+```bash
+.venv/Scripts/python scripts/load_team_tables.py --dry-run
+.venv/Scripts/python scripts/load_team_tables.py
+```
+
 **Start the app**
 
 ```bash
 .venv/Scripts/python -m streamlit run app.py
 ```
 
-**Run the tests** (no BigQuery needed: the data layer is stubbed)
+To run the Teams section from a local soccer-data warehouse instead of BigQuery, with notes on (PowerShell):
+
+```powershell
+$env:TEAMS_BACKEND = "duckdb"
+$env:SOCCER_DATA_WAREHOUSE = "$HOME\soccer-data\warehouse.duckdb"
+$env:SCOUTING_NOTES = "on"
+.venv\Scripts\python -m streamlit run app.py
+```
+
+**Run the tests** (no BigQuery needed: the data layer is stubbed; 444 tests)
 
 ```bash
 .venv/Scripts/python -m pip install -r requirements-dev.txt
@@ -233,9 +262,12 @@ scouting-report/
 ├── src/
 │   ├── fbref_utils.py       # All cleaning, normalisation, and aggregation logic
 │   ├── similarity.py        # Similarity model and BigQuery query functions
-│   └── ui/                  # theme, charts, metric config, cached queries, views
+│   ├── teams_data.py        # The only reader of the team tables (BigQuery or DuckDB)
+│   ├── teams_loader.py      # soccer-data team marts -> BigQuery _v2 tables
+│   └── ui/                  # theme, charts, metric config, cached queries, views (teams_*.py: Teams section)
 ├── tests/                   # pytest + Streamlit AppTest (BigQuery stubbed)
 ├── scripts/screenshot.py    # Playwright review screenshots
+├── scripts/load_team_tables.py  # Teams section: load the team tables into BigQuery
 ├── docs/screenshots/        # README images
 ├── cleaned_data/            # Output of run_cleaning.py (gitignored)
 ├── uncleaned_data_csv/      # Raw FBref CSV exports (gitignored)

@@ -99,6 +99,33 @@ def main() -> None:
         similar.render(bq, pool, row)
 
 
+def teams_main() -> None:
+    from src import teams_data
+    from src.ui.views import teams_matchup, teams_profile
+
+    try:
+        ls = teams_data.league_seasons()
+    except Exception as exc:  # noqa: BLE001 - one message for any storage failure
+        theme.error_box(st, "Couldn't load the team tables.", exc)
+        return
+    chosen = teams_profile.sidebar(ls)
+    if chosen is None:
+        st.markdown(theme.empty_state_html("No teams for this season", "Pick another season."),
+                    unsafe_allow_html=True)
+        return
+    opponent_id = teams_profile.opponent(*chosen)
+    if opponent_id is None:
+        teams_profile.render(*chosen)
+    else:
+        teams_matchup.render(*chosen, opponent_id, st.session_state.get(teams_profile.FIXTURE))
+
+
 st.markdown(theme.hero_html(HERO_TITLE, HERO_HIGHLIGHT, HERO_SUB, HERO_META), unsafe_allow_html=True)
-main()
+SECTION = st.selectbox("Section", ["Players", "Teams"], key="section",
+                       help="Players: one player's profile. Teams: how a team plays and who "
+                            "can hurt it.")
+if SECTION == "Teams":
+    teams_main()
+else:
+    main()
 st.markdown(theme.footer_html(FOOTER_PARTS), unsafe_allow_html=True)

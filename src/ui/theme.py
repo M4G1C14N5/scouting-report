@@ -102,6 +102,13 @@ CSS = f"""
 .fl-name {{ font-family: {FONT_DISPLAY}; font-weight: 700; font-size: 2.1rem; line-height: 1.05;
             letter-spacing: .01em; color: {INK}; }}
 .fl-chips {{ display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .45rem; }}
+.fl-tags {{ list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }}
+.fl-tags li {{ margin: 0; color: {INK}; font-weight: 600; }}
+.fl-tags .fl-chip {{ margin-left: .4rem; font-size: .68rem; padding: 0 8px; vertical-align: 1px; }}
+.fl-tag-evidence {{ display: block; color: {INK_2}; font-size: .82rem; font-weight: 400;
+                    font-variant-numeric: tabular-nums; margin-top: .1rem; }}
+.fl-card-text {{ color: {INK}; margin: 0; }}
+.fl-card-text .fl-chip {{ margin-left: .5rem; font-size: .68rem; padding: 0 8px; vertical-align: 1px; }}
 .fl-chip {{ display: inline-block; padding: 2px 10px; border-radius: {RADIUS}; background: {SURFACE_2};
             border: 1px solid {BORDER}; color: {INK_2}; font-size: .75rem; font-weight: 600;
             letter-spacing: .02em; }}

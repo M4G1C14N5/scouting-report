@@ -225,6 +225,56 @@ def test_bigquery_failure_shows_a_readable_error(stub_data, monkeypatch):
     assert "Thomas Tsangou" in _markdown(at)
 
 
+def test_section_picker_defaults_to_players(stub_data):
+    at = _app()
+    section = at.selectbox(key="section")
+    assert section.options == ["Players", "Teams"] and section.value == "Players"
+    assert at.selectbox(key="player_pick").value is None  # the Players page as before
+
+
+def test_teams_section_opens_the_first_team(stub_data, monkeypatch):
+    from tests import team_fakes
+
+    team_fakes.patch(monkeypatch)
+    at = _app()
+    at.selectbox(key="section").set_value("Teams").run()
+    assert not at.exception, at.exception
+    assert at.selectbox(key="teams_league").value == "ENG1"
+    assert at.selectbox(key="teams_season").value == "2025-2026"
+    assert at.selectbox(key="teams_team").value == "Direct United"  # first by name
+    assert "Direct" in _markdown(at) and "Doesn't know who is injured" in _captions(at)
+    at.selectbox(key="teams_team").set_value("Possession FC").run()
+    assert "Possession 61%, 1st of 20" in _markdown(at)
+
+
+def test_a_fixture_row_opens_the_matchup_and_back(stub_data, monkeypatch):
+    from tests import team_fakes
+
+    team_fakes.patch(monkeypatch)
+    at = _app()
+    at.selectbox(key="section").set_value("Teams").run()
+    at.selectbox(key="teams_team").set_value("Possession FC").run()
+    at.selectbox(key="teams_opponent").set_value("Direct United").run()  # the sidebar way
+    assert not at.exception, at.exception
+    md = _markdown(at)
+    assert "Matchup: Possession FC v Direct United" in md
+    at.button(key="teams_back").click().run()
+    assert at.selectbox(key="teams_opponent").value == "No matchup"
+    assert "Possession 61%, 1st of 20" in _markdown(at)
+
+
+def test_teams_storage_failure_shows_a_readable_error(stub_data, monkeypatch):
+    from src import teams_data
+
+    def boom():
+        raise RuntimeError("team_style_league_seasons_v2 not found")
+
+    monkeypatch.setattr(teams_data, "league_seasons", boom)
+    at = _app()
+    at.selectbox(key="section").set_value("Teams").run()
+    assert at.error[0].value == "Couldn't load the team tables."
+
+
 def test_no_deprecated_use_container_width():
     files = [ROOT / "app.py", *(ROOT / "src" / "ui").rglob("*.py")]
     offenders = [str(f) for f in files if "use_container_width" in f.read_text(encoding="utf-8")]
