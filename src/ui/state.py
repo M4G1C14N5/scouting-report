@@ -1,4 +1,4 @@
-"""Session-state keys shared by the sidebar, the search box and the Similar tab."""
+"""Session-state keys shared by the picker row, the search box and the Similar tab."""
 
 from __future__ import annotations
 
@@ -8,13 +8,11 @@ ALL_SEASONS = "All"
 ALL_LEAGUES = "All leagues"
 ALL_CLUBS = "All clubs"
 
-SEASON = "f_season"          # sidebar season selectbox
-LEAGUE = "f_league"          # sidebar league selectbox
-CLUB = "f_club"              # sidebar club selectbox
-PLAYER = "player_pick"       # player search selectbox
-SWITCH = "season_switch"     # per-player season selectbox
-SWITCH_FOR = "_switch_for"   # which player SWITCH was last set for
-SWITCH_PREF = "_switch_pref"  # the sidebar season SWITCH was last chosen for
+SEASON = "f_season"          # picker row: Season (scopes the list; a player's own seasons once picked)
+LEAGUE = "f_league"          # picker row: League
+CLUB = "f_club"              # picker row: Club
+PLAYER = "player_pick"       # picker row: Player search
+SWITCH_FOR = "_switch_for"   # which player SEASON was last opened for
 COMPARE = "profile_compare"  # Profile tab: "Compare with" selectbox (same league, top 5, all leagues)
 PROFILE_POSITION = "profile_position"  # Profile tab: "Compare against" selectbox (a position)
 SIMILAR_MODE = "similar_mode"  # Similar tab: "Compare on" selectbox
@@ -25,13 +23,11 @@ SIMILAR_FOR = "_similar_for"  # (player, season, mode) the table selection belon
 def goto(player: str, season: str) -> None:
     """on_click callback: open `player` in `season`.
 
-    Filters are widened to that season with all leagues and clubs, so the
-    player is always in the search options when the page reruns."""
+    League and Club are widened to all, so the player is always in the search
+    options when the page reruns."""
     st.session_state[SEASON] = season
     st.session_state[LEAGUE] = ALL_LEAGUES
     st.session_state[CLUB] = ALL_CLUBS
     st.session_state[PLAYER] = player
-    st.session_state[SWITCH] = season
     st.session_state[SWITCH_FOR] = player
-    st.session_state[SWITCH_PREF] = season
     st.session_state.pop(SIMILAR_TABLE, None)  # a new player starts with no row selected

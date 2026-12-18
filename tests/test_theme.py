@@ -10,13 +10,15 @@ from src.ui import stats, theme
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_tokens_are_charcoal_verbatim():
-    assert (theme.PAGE, theme.SURFACE, theme.SURFACE_2, theme.BORDER) ==         ("#0e1012", "#16191c", "#1d2125", "#2a2f34")
-    assert (theme.INK, theme.INK_2, theme.MUTED) == ("#eef0f2", "#b6bcc2", "#858c93")
-    assert theme.GRID == "rgba(238,240,242,0.07)"
-    assert (theme.ACCENT, theme.ACCENT_2, theme.RULE, theme.PLAYER, theme.COMPARE) ==         ("#58c77e", "#3fb8c9", "#c9cfd4", "#5aa82c", "#7c7cf2")
-    assert theme.PCT_RAMP == ("#e5484d", "#f08c2e", "#2e8f57", "#58c77e")
-    assert theme.RADIUS == "2px"
+def test_tokens_are_dim_slate_verbatim():
+    assert (theme.PAGE, theme.SURFACE, theme.SURFACE_2, theme.BORDER) == \
+        ("#1a1f26", "#222831", "#2a313b", "#323a45")
+    assert (theme.INK, theme.INK_2, theme.MUTED) == ("#eef1f4", "#bcc4cd", "#8f98a3")
+    assert theme.GRID == "rgba(238,241,244,0.07)"
+    assert (theme.ACCENT, theme.ACCENT_2, theme.RULE, theme.PLAYER, theme.COMPARE) == \
+        ("#5ccf8c", "#3fb8c9", "#c9cfd4", "#5aa82c", "#7c7cf2")
+    assert theme.PCT_RAMP == ("#e3b26a", "#8a949e", "#3a8f62", "#5ccf8c")
+    assert theme.RADIUS == "10px"
 
 
 def _hex_rgb(hex_colour: str) -> str:
@@ -35,19 +37,26 @@ def _rule(selector: str) -> str:
 
 
 def test_green_accent_carries_the_structure():
-    # tile edges, section bars, hero rule, avatar ring, position chip, step numbers
-    assert theme.ACCENT in _rule(".fl-kpi")
-    assert theme.ACCENT in _rule(".fl-card-title::before") and theme.ACCENT_2 in _rule(".fl-card-title::before")
-    assert theme.ACCENT in _rule(".fl-hero")
+    # section bars, avatar ring, position chip, step numbers
+    assert theme.ACCENT in _rule(".fl-card-title::before")
     assert theme.ACCENT in _rule(".fl-avatar")
     assert theme.ACCENT in _rule(".fl-chip-accent")
     assert theme.ACCENT in _rule(".fl-step-num")
 
 
-def test_page_and_hero_glow_green_and_teal():
-    for selector in (".stApp", ".fl-hero"):
-        body = _rule(selector)
-        assert theme.ACCENT_RGB in body and theme.ACCENT_2_RGB in body
+def test_page_is_flat_and_panels_carry_no_outline():
+    assert _rule(".stApp").strip() == f".stApp {{ background: {theme.PAGE};"
+    assert f"border: 1px solid {theme.SURFACE}" in _rule(".fl-card")
+    for selector in (".fl-kpi", ".fl-stat-card"):
+        assert "border:" not in _rule(selector) and "border-left" not in _rule(selector)
+
+
+def test_top_bar_centres_the_page_links_on_desktop_only():
+    css = theme.CSS
+    start = css.index("@media (min-width: 641px)")
+    block = css[start:css.index("@media (max-width: 640px)")]
+    assert ".rc-overflow" in block and "justify-content: center" in block
+    assert f"padding-right: {theme.LOGO_GUTTER}" in block
 
 
 def test_streamlit_config_mirrors_the_tokens():
@@ -101,12 +110,13 @@ def test_chip_variants():
     assert theme.chip("Forward", accent=True) == '<span class="fl-chip fl-chip-accent">Forward</span>'
 
 
-def test_avatar_identity_and_hero():
+def test_avatar_and_identity_with_a_meta_line():
     assert ">MS</span>" in theme.avatar_html("Mohamed Salah")
-    ident = theme.identity_html("Mohamed Salah", [theme.chip("Liverpool")])
-    assert "fl-name" in ident and "Mohamed Salah" in ident and "Liverpool" in ident
-    hero = theme.hero_html("Scouting", "Hub", "sub line", "meta line")
-    assert "Scouting <em>Hub</em>" in hero and hero.count("<em>") == 1 and "sub line" in hero and "meta line" in hero
+    ident = theme.identity_html("Mohamed Salah", [theme.chip("Forward")], meta=["Liverpool", "Age 33"])
+    assert "fl-name" in ident and "Mohamed Salah" in ident and "Forward" in ident
+    assert ('<div class="fl-meta"><span class="fl-fact">Liverpool</span><span class="fl-dot"> · </span>'
+            '<span class="fl-fact">Age 33</span></div>') in ident
+    assert "fl-meta" not in theme.identity_html("A B", [])
 
 
 def test_steps_empty_state_footer_and_labels():
@@ -117,15 +127,13 @@ def test_steps_empty_state_footer_and_labels():
     footer = theme.footer_html([("Data", "FBref"), ("Built by", "Thomas Tsangou and Ajaiah Darlington")])
     assert "<strong>Built by</strong> Thomas Tsangou and Ajaiah Darlington" in footer
     assert "fl-label" in theme.section_label_html("Season")
-    brand = theme.brand_html()
-    assert "Scouting <em>Hub</em>" in brand and brand.count("<em>") == 1
 
 
 def test_every_html_helper_is_a_single_line():
     outputs = [
         theme.kpi("A", "1", "s", "h"), theme.kpi_row_html([theme.kpi("A", "1")]),
         theme.card_html("T", "<p>x</p>", "h"), theme.identity_html("A B", [theme.chip("c")]),
-        theme.hero_html("a", "b", "c", "d"), theme.brand_html(), theme.section_label_html("x"),
+        theme.meta_html_line(["a", "b"]), theme.section_label_html("x"),
         theme.steps_html([("a", "b")]), theme.empty_state_html("a", "b"),
         theme.footer_html([("a", "b")]), theme.avatar_html("A B"), theme.band_key_html("n"),
     ]
@@ -155,7 +163,7 @@ def test_band_key_css_is_caption_sized_and_muted():
     assert theme.MUTED in _rule(".fl-band-key") and "font-size: .78rem" in _rule(".fl-band-key")
     assert theme.INK_2 in _rule(".fl-band-label")
     assert theme.MUTED in _rule(".fl-band-note")
-    assert f"border-radius: {theme.RADIUS}" in _rule(".fl-band-swatch")
+    assert "border-radius: 3px" in _rule(".fl-band-swatch")
 
 
 class _FakeSt:

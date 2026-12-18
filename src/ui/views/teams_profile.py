@@ -1,5 +1,6 @@
 """Team profile: style tags, plays like, shape, top-quarter measures, Beware, fixtures (each
-opens the matchup), home and away. The sidebar's "Matchup against" opens a matchup too.
+opens the matchup), home and away. The picker row (League · Team · Season · Matchup
+against) sits at the top of the page; "Matchup against" opens a matchup too.
 
 Every number comes from src/teams_data.py (computed in soccer-data); this view only picks
 rows and formats them.
@@ -11,10 +12,10 @@ import pandas as pd
 import streamlit as st
 
 from src import teams_data
-from src.ui import teams, theme
+from src.ui import stats, teams, theme
 
 TOP_QUARTER = 75  # league percentile for the "top quarter of the league" table
-OPPONENT = "teams_opponent"   # sidebar "Matchup against" (a team name or NO_MATCHUP)
+OPPONENT = "teams_opponent"   # picker row "Matchup against" (a team name or NO_MATCHUP)
 FIXTURE = "teams_fixture"     # the fixture a matchup was opened from, for its review
 FIXTURE_TABLE = "teams_fixture_table"
 FIXTURE_TABLE_FOR = "teams_fixture_table_for"
@@ -42,48 +43,207 @@ def _picked_by_hand() -> None:
     st.session_state.pop(FIXTURE, None)  # a hand-picked opponent has no fixture
 
 
-def sidebar(ls: pd.DataFrame) -> tuple[str, str, int] | None:
-    """League, season and team pickers for the Teams section; None when the season has no
-    teams."""
-    with st.sidebar:
-        st.markdown(theme.brand_html(), unsafe_allow_html=True)
-        leagues = teams.league_order(ls["league_code"])
-        st.markdown(theme.section_label_html("League"), unsafe_allow_html=True)
-        league = st.selectbox("League", leagues, key="teams_league",
-                              format_func=teams.league_name, label_visibility="collapsed")
-        seasons = sorted(ls.loc[ls["league_code"] == league, "season_label"].unique(),
-                         reverse=True)
-        if st.session_state.get("teams_season") not in seasons:  # league changed under it
-            st.session_state["teams_season"] = seasons[0]
-        st.markdown(theme.section_label_html("Season"), unsafe_allow_html=True)
-        season = st.selectbox("Season", seasons, key="teams_season",
-                              label_visibility="collapsed")
-        roster = teams_data.teams(league, season)
-        if roster.empty:
-            return None
-        names = dict(zip(roster["team_name"], roster["team_id"]))
-        if st.session_state.get("teams_team") not in names:
-            st.session_state["teams_team"] = next(iter(names))
-        st.markdown(theme.section_label_html("Team"), unsafe_allow_html=True)
-        team = st.selectbox("Team", list(names), key="teams_team", label_visibility="collapsed",
-                            on_change=close_matchup)
-    return league, season, int(names[team])
+ALL_LEAGUES = "All leagues"
+LEAGUE = "teams_league"    # picker row: League (a league code or ALL_LEAGUES)
+TEAM = "teams_team"        # picker row: Team ("<league_code>:<team_id>" or None)
+SEASON = "teams_season"    # picker row: Season (a season label of the team's league)
+CREST_URL = "https://media.api-sports.io/football/teams/{}.png"
+LEAGUE_LOGO_URL = "https://media.api-sports.io/football/leagues/{}.png"
+
+
+def team_key(league_code: str, team_id: int) -> str:
+    return f"{league_code}:{int(team_id)}"
+
+
+def parse_team_key(key: str) -> tuple[str, int]:
+    code, _, team_id = str(key).partition(":")
+    return code, int(team_id)
+
+
+def _team_picked() -> None:
+    """Team box callback: a team picked under "All leagues" brings its league with it."""
+    close_matchup()
+    key = st.session_state.get(TEAM)
+    if key:
+        st.session_state[LEAGUE] = parse_team_key(key)[0]
+
+
+def _league_changed() -> None:
+    close_matchup()
+    key = st.session_state.get(TEAM)
+    if key and st.session_state.get(LEAGUE) not in (ALL_LEAGUES, parse_team_key(key)[0]):
+        st.session_state[TEAM] = None
+
+
+def _seasons_of(ls: pd.DataFrame, league_code: str) -> list[str]:
+    return sorted(ls.loc[ls["league_code"] == league_code, "season_label"].unique(), reverse=True)
+
+
+def default_season(ls: pd.DataFrame, league_code: str) -> str:
+    """The league's newest finished season (no fixtures left), else its newest one: a
+    league opens on a complete season, the part-season is one click away."""
+    rows = ls[ls["league_code"] == league_code]
+    done = rows[rows["fixtures_left"].fillna(0).astype(int) == 0]["season_label"]
+    return max(done) if len(done) else max(rows["season_label"])
+
+
+def season_option(label: str, ls: pd.DataFrame, league_code: str) -> str:
+    """"2026-27 (so far)" while the league-season still has fixtures left, else "2025-26"."""
+    row = ls[(ls["league_code"] == league_code) & (ls["season_label"] == label)]
+    short = label if "-" not in label else f"{label[:4]}-{label[-2:]}"
+    if not row.empty and int(row.iloc[0].get("fixtures_left") or 0) > 0:
+        return f"{short} (so far)"
+    return short
+
+
+def _apply_query_params(ls: pd.DataFrame, index: pd.DataFrame) -> None:
+    """A crest tile or a shared link opens the page with ?league=&season=&team=; read
+    them once per session, before the widgets are drawn."""
+    if st.session_state.get("_teams_qp_read"):
+        return
+    st.session_state["_teams_qp_read"] = True
+    qp = st.query_params
+    league = qp.get("league")
+    if league not in set(ls["league_code"]):
+        return
+    st.session_state[LEAGUE] = league
+    seasons = _seasons_of(ls, league)
+    season = qp.get("season") if qp.get("season") in seasons else default_season(ls, league)
+    st.session_state[SEASON] = season
+    team = qp.get("team")
+    if team and team.isdigit():
+        rows = index[(index["league_code"] == league) & (index["season_label"] == season)
+                     & (index["team_id"] == int(team))]
+        if not rows.empty:
+            st.session_state[TEAM] = team_key(league, int(team))
+
+
+def _sync_query_params(league: str, season: str | None, key: str | None) -> None:
+    """Keep the address bar on the current pick, so the link can be shared."""
+    want = {}
+    if league != ALL_LEAGUES:
+        want["league"] = league
+        if season:
+            want["season"] = season
+        if key:
+            want["team"] = str(parse_team_key(key)[1])
+    if dict(st.query_params) != want:
+        st.query_params.from_dict(want)
+
+
+def row(ls: pd.DataFrame, index: pd.DataFrame) -> tuple[str, str, int, int | None] | None:
+    """The picker row across the top of the Teams page: League · Team · Season · Matchup.
+
+    The Team box is a list and a search in one: under "All leagues" it holds every team
+    (type to find one; the league comes with it), under a league it lists that season's
+    teams in table order. Returns (league_code, season_label, team_id, opponent_id or
+    None), or None while no team is picked (the page then shows crest tiles)."""
+    _apply_query_params(ls, index)
+    leagues = teams.league_order(ls["league_code"])
+    _init(LEAGUE, ALL_LEAGUES)
+    _init(TEAM, None)
+    if st.session_state[LEAGUE] not in [ALL_LEAGUES, *leagues]:
+        st.session_state[LEAGUE] = ALL_LEAGUES
+    c_league, c_team, c_season, c_against = st.columns([1.2, 2.3, 1.0, 1.7], gap="small")
+    with c_league:
+        league = st.selectbox("League", [ALL_LEAGUES, *leagues], key=LEAGUE,
+                              format_func=lambda c: c if c == ALL_LEAGUES else teams.league_name(c),
+                              on_change=_league_changed)
+
+    if league == ALL_LEAGUES:
+        newest = index.sort_values("season_label", ascending=False, kind="stable")
+        teams_all = newest.drop_duplicates(["league_code", "team_id"])
+        teams_all = teams_all.sort_values("team_name", key=lambda s: s.str.casefold())
+        labels = {team_key(r.league_code, r.team_id): f"{r.team_name} · {teams.league_name(r.league_code)}"
+                  for r in teams_all.itertuples()}
+        season = None
+    else:
+        seasons = _seasons_of(ls, league)
+        key_now = st.session_state.get(TEAM)
+        if st.session_state.get(SEASON) not in seasons:
+            # a team picked under All leagues opens in its newest season in this league
+            have = (index[(index["league_code"] == league)
+                          & (index["team_id"] == parse_team_key(key_now)[1])]["season_label"]
+                    if key_now else pd.Series(dtype=str))
+            st.session_state[SEASON] = (default_season(ls, league) if not len(have)
+                                        else default_season(ls, league) if default_season(ls, league) in set(have)
+                                        else max(have))
+        season = st.session_state[SEASON]
+        roster = index[(index["league_code"] == league) & (index["season_label"] == season)]
+        roster = roster.sort_values(["league_rank", "team_name"], kind="stable")
+        labels = {team_key(league, r.team_id): f"{int(r.league_rank)}  {r.team_name}"
+                  for r in roster.itertuples()}
+    if st.session_state.get(TEAM) not in labels:
+        st.session_state[TEAM] = None
+    with c_team:
+        key = st.selectbox("Team", list(labels), index=None, key=TEAM,
+                           format_func=labels.__getitem__,
+                           placeholder="Pick or type a team", on_change=_team_picked)
+    with c_season:
+        if league == ALL_LEAGUES:
+            st.selectbox("Season", ["Pick a league or team"], disabled=True, key="teams_season_off")
+        else:
+            st.session_state[SEASON] = season  # survives the options changing with the league
+            st.selectbox("Season", seasons, key=SEASON, on_change=close_matchup,
+                         format_func=lambda s: season_option(s, ls, league))
+    _sync_query_params(league, season, key)
+    if key is None or league == ALL_LEAGUES:
+        return None
+    team_id = parse_team_key(key)[1]
+    with c_against:
+        opponent_id = opponent(league, season, team_id)
+    return league, season, team_id, opponent_id
 
 
 def opponent(league_code: str, season_label: str, team_id: int) -> int | None:
-    """Sidebar "Matchup against": another team of the league-season, or None for the
-    profile. Also set from a fixture row's "Open the matchup" button."""
+    """"Matchup against": another team of the league-season, or None for the profile.
+    Also set from a fixture row's "Open the matchup" button."""
     roster = teams_data.teams(league_code, season_label)
     others = roster[roster["team_id"] != team_id]
     names = dict(zip(others["team_name"], others["team_id"]))
     options = [NO_MATCHUP, *names]
     if st.session_state.get(OPPONENT) not in options:
         st.session_state[OPPONENT] = NO_MATCHUP
-    with st.sidebar:
-        st.markdown(theme.section_label_html("Matchup against"), unsafe_allow_html=True)
-        name = st.selectbox("Matchup against", options, key=OPPONENT,
-                            label_visibility="collapsed", on_change=_picked_by_hand)
+    name = st.selectbox("Matchup against", options, key=OPPONENT, on_change=_picked_by_hand)
     return None if name == NO_MATCHUP else int(names[name])
+
+
+def _tile(href: str, img: str, title: str, sub: str) -> str:
+    return (f'<a class="fl-tile" href="{theme.esc(href)}" target="_self">'
+            f'<img src="{theme.esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">'
+            f'<span><span class="fl-tile-title">{theme.esc(title)}</span>'
+            f'<span class="fl-tile-sub">{theme.esc(sub)}</span></span></a>')
+
+
+def landing(ls: pd.DataFrame, index: pd.DataFrame) -> None:
+    """Nothing picked yet: league tiles under "All leagues", the league's crests (table
+    order, newest season) under a league. Each tile is a link (?league=&team=)."""
+    league = st.session_state.get(LEAGUE, ALL_LEAGUES)
+    if league == ALL_LEAGUES:
+        st.markdown(theme.section_label_html("Browse by league"), unsafe_allow_html=True)
+        ids = ls.drop_duplicates("league_code").set_index("league_code")["league_id"]
+        def size(code: str) -> str:  # clubs in the league's newest season
+            newest = _seasons_of(ls, code)[0]
+            n = index[(index["league_code"] == code) & (index["season_label"] == newest)]
+            return f"{n['team_id'].nunique()} teams"
+
+        tiles = [_tile(f"?league={code}", LEAGUE_LOGO_URL.format(int(ids[code])),
+                       teams.league_name(code), size(code))
+                 for code in teams.league_order(ls["league_code"])]
+        st.markdown(f'<div class="fl-tiles fl-tiles-league">{"".join(tiles)}</div>',
+                    unsafe_allow_html=True)
+        st.caption("Or type any team in the Team box.")
+        return
+    season = st.session_state.get(SEASON) or default_season(ls, league)
+    roster = index[(index["league_code"] == league) & (index["season_label"] == season)]
+    roster = roster.sort_values(["league_rank", "team_name"], kind="stable")
+    st.markdown(theme.section_label_html(
+        f"{teams.league_name(league)} {season_option(season, ls, league)}"), unsafe_allow_html=True)
+    tiles = [_tile(f"?league={league}&season={season}&team={int(r.team_id)}",
+                   CREST_URL.format(int(r.team_id)), r.team_name,
+                   f"{stats.ordinal(int(r.league_rank))} · {int(r.points)} pts")
+             for r in roster.itertuples()]
+    st.markdown(f'<div class="fl-tiles">{"".join(tiles)}</div>', unsafe_allow_html=True)
 
 
 def _day(ts) -> str:
@@ -189,9 +349,17 @@ def _parts(league_code: str, season_label: str, team_id: int) -> dict | None:
     split = pd.DataFrame({"Home": home, "Away": away})
     split = split.reindex([m for m in meas["label"] if m in split.index])
     split.index.name = "Measure"
+    points = season_rows[season_rows["measure"] == "points_pm"]
+    place = []
+    if not points.empty:
+        pr = points.iloc[0]
+        place = [f"{teams.rank_text(pr['league_rank'], pr['league_teams'])} on points per match",
+                 f"{int(pr['matches'])} matches"]
     return {
         "ls_row": ls_rows.iloc[0],
         "team_name": str(head["team_name"]),
+        "place": place,
+        "coach": f"Coach {head['coach_name']}" if pd.notna(head.get("coach_name")) else "",
         "banners": lines,
         "tags": teams_data.tags(league_code, season_label, team_id),
         "like": ", ".join(near["other_team_name"]) if not near.empty else "Not enough data",
@@ -199,6 +367,20 @@ def _parts(league_code: str, season_label: str, team_id: int) -> dict | None:
         "top": top,
         "split": split,
     }
+
+
+def _header_html(league_code: str, season_label: str, team_id: int, p: dict) -> str:
+    """Crest, name, and one facts line: league and season, table place, matches, coach."""
+    ls = teams_data.league_seasons()
+    facts = [f"{teams.league_name(league_code)} {season_option(season_label, ls, league_code)}"]
+    facts.extend(p.get("place") or [])
+    if p.get("coach"):
+        facts.append(p["coach"])
+    meta = theme.meta_html_line([theme.esc(f) for f in facts])
+    return (f'<div class="fl-card"><div class="fl-identity">'
+            f'<img class="fl-crest" src="{theme.esc(CREST_URL.format(int(team_id)))}" alt="" '
+            f'referrerpolicy="no-referrer"><div><div class="fl-name">{theme.esc(p["team_name"])}</div>'
+            f'{meta}</div></div></div>')
 
 
 def report_title(team_name: str, league_code: str, season_label: str) -> str:
@@ -240,6 +422,7 @@ def render(league_code: str, season_label: str, team_id: int) -> None:
     if p is None:
         _empty("No profile for this team", "Pick another team or season.")
         return
+    st.markdown(_header_html(league_code, season_label, team_id, p), unsafe_allow_html=True)
     for line in p["banners"]:
         st.caption(line)
 

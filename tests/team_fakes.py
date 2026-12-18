@@ -155,6 +155,13 @@ def review() -> pd.DataFrame:
     ])
 
 
+def team_index() -> pd.DataFrame:
+    rows = _where(profile(), span="season", measure="points_pm")
+    rows["points"] = (rows["value"] * rows["matches"]).round().astype(int)
+    return rows[["league_code", "season_label", "team_id", "team_name", "matches", "points",
+                 "league_rank", "league_teams"]].sort_values("league_rank").reset_index(drop=True)
+
+
 def _where(frame: pd.DataFrame, **eq) -> pd.DataFrame:
     for column, value in eq.items():
         frame = frame[frame[column] == value]
@@ -174,6 +181,7 @@ def patch(monkeypatch) -> None:
         "teams": lambda lc, sl: _where(profile(), **scope(lc, sl), span="season",
                                        measure="points_pm")[["team_id", "team_name"]]
         .sort_values("team_name").reset_index(drop=True),
+        "team_index": lambda: team_index(),
         "profile": lambda lc, sl, t: _where(profile(), **scope(lc, sl), team_id=t),
         "tags": lambda lc, sl, t: _where(tags(), **scope(lc, sl), team_id=t),
         "neighbours": lambda lc, sl, t: _where(neighbours(), **scope(lc, sl), team_id=t)

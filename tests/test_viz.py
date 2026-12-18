@@ -187,8 +187,8 @@ def test_dumbbell_tied_percentiles_stay_both_visible():
     assert fig.layout.hovermode == "y unified"
 
 
-def test_percentile_bands_run_red_orange_green():
-    assert theme.PCT_RAMP == ("#e5484d", "#f08c2e", "#2e8f57", "#58c77e")
+def test_percentile_bands_run_amber_slate_green():
+    assert theme.PCT_RAMP == ("#e3b26a", "#8a949e", "#3a8f62", "#5ccf8c")
     assert theme.PCT_RAMP[3] == theme.ACCENT  # Elite wears the interface green
     assert viz.LINK == "rgba(238,240,242,0.22)"
 
@@ -204,3 +204,18 @@ def test_percentile_bars_show_n_a_for_a_missing_metric():
     assert bar["text"][1] == "n/a"
     assert "Elite" in bar["text"][0] and "n/a" not in bar["text"][0]
     assert "percentile" not in json.dumps(bar["customdata"][1])
+
+
+def test_label_px_fits_the_longest_wrapped_name():
+    short = viz.label_px(["Goals / 90"])
+    long_ = viz.label_px(["Goals / 90", "Shots on Target / 90"])
+    assert long_ > short
+    # a name past PCT_LABEL_WRAP wraps, so only its longer half counts
+    assert viz.label_px(["Progressive Pass Distance / 90"]) < viz.label_px(["x" * 30])
+
+
+def test_percentile_bars_take_a_fixed_label_margin():
+    fig = viz.percentile_bars([("Goals / 90", 80.0, "0.5")], label_px=150)
+    assert fig.layout.margin.l == 150 and fig.layout.yaxis.automargin is False
+    auto = viz.percentile_bars([("Goals / 90", 80.0, "0.5")])
+    assert auto.layout.yaxis.automargin is True

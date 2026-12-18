@@ -140,12 +140,11 @@ FBref seasons keep the original model: the position templates in `FEATURE_TEMPLA
 
 ## App
 
-`app.py` runs **Scouting Hub**, a Streamlit app that queries BigQuery live (results are cached for an hour).
+`app.py` runs **Scouting Hub**, a Streamlit app that queries BigQuery live (results are cached for an hour). It has two pages, **Players** and **Teams**, linked from the top bar (centred on desktop, in the side menu on phones), each with its own URL. There is no sidebar: each page has one row of pickers at the top. The look is a dim slate theme with rounded panels and no outlines; percentile bands run amber (weak), slate, mid green and green (top).
 
-- Sidebar filters: season (or all seasons), league and club
-- Search for one player. Players with several seasons in view get a season switcher.
-- Identity card with headline numbers that the player's whole family has: goals, assists, xG and xAG (FBref), goals, assists, shots and match rating (Europe), goals, assists, xG and xA (US), or save %, goals against per 90, clean-sheet % and saves per 90 for keepers. A chip names the data source.
-- **Profile**: percentile bars against the same position, season and league by default (450+ minutes). "Compare with" widens it to the top 5 leagues (newer European seasons) or every league of the season; "Compare against" ranks him against any other outfield position instead of his own, to see how his numbers would stand there. Newer seasons use the role groups from where players lined up (strikers, attacking mids and wingers, central and defensive mids, fullbacks and wing-backs, centre-backs); FBref seasons use forwards, midfielders and defenders, with that position's curated list. Newer-season players get exactly their family set, grouped by category, with "n/a" for a stat they lack; big-five players get an extra "Big five only" card ("These stats come from Understat and exist only for the Premier League, La Liga, Serie A, Bundesliga and Ligue 1, so they are ranked against big-five players only."), ranked within big-five players of the same position and season, or the same league with "Same league". FBref players keep their curated per-position list, where stats that fewer than 80% of the chosen pool have are not drawn. Lower-is-better stats (errors, cards, fouls committed, dribbled past, goals against) are inverted. Counting stats are ranked per 90 minutes.
+- Picker row: League · Club · Player · Season. The Player box searches every season. The Season picker scopes the list (or "All") until a player is picked, then lists only his seasons; a player opens in the chosen season when he has 450+ minutes there, else in his most recent season that has them.
+- Identity card: position and role chips, then one facts line (club, league, season, age, nation, data source), and headline numbers that the player's whole family has: goals, assists, xG and xAG (FBref), goals, assists, shots and match rating (Europe), goals, assists, xG and xA (US), or save %, goals against per 90, clean-sheet % and saves per 90 for keepers.
+- **Profile**: an even grid of cards in pairs (a pair ends level; every bar starts at the same x). Percentile bars against the same position, season and league by default (450+ minutes). "Compare with" widens it to the top 5 leagues (newer European seasons) or every league of the season; "Compare against" ranks him against any other outfield position instead of his own, to see how his numbers would stand there. Newer seasons use the role groups from where players lined up (strikers, attacking mids and wingers, central and defensive mids, fullbacks and wing-backs, centre-backs); FBref seasons use forwards, midfielders and defenders, with that position's curated list. Newer-season players get exactly their family set, grouped by category, with "n/a" for a stat they lack; big-five players get an extra "Big five only" card (its (i) explains: "These stats come from Understat and exist only for the Premier League, La Liga, Serie A, Bundesliga and Ligue 1, so they are ranked against big-five players only."), ranked within big-five players of the same position and season, or the same league with "Same league". FBref players keep their curated per-position list, where stats that fewer than 80% of the chosen pool have are not drawn. Lower-is-better stats (errors, cards, fouls committed, dribbled past, goals against) are inverted. Counting stats are ranked per 90 minutes.
 - **Stats**: the season total next to per 90, by category. Newer seasons show the family set (plus minutes, 90s and appearances, and the big-five extras in their own card); FBref seasons show every stat.
 - **Similar players**: the similarity model's top matches in the chosen compare mode. Select one to compare percentiles on the mode's stats side by side and jump to their profile.
 
@@ -153,10 +152,10 @@ UI code lives in `src/ui/`: theme, charts, cached queries and views. Per-positio
 
 ### Teams section
 
-A **Section** dropdown under the header switches between Players and Teams. Teams covers the leagues with match stats (every Hub league except the USL Championship, USL League One and MLS NEXT Pro), European 2025-26 and 2026-27 and US 2026.
+The **Teams** page has its own picker row: League · Team · Season · Matchup against. The Team box is a list and a search in one: under "All leagues" it holds every team with its league (type "ars" for Arsenal or Marseille; the league comes with the team), under a league it lists that season's teams in table order. With no team picked the page shows league tiles, then a league's crests in table order; each tile is a link (`/teams?league=ENG1&season=2025-2026&team=42`), and the address bar always holds the current pick, so a team page can be shared. A league opens on its newest finished season; "2026-27 (so far)" is one click away. Teams covers the leagues with match stats (every Hub league except the USL Championship, USL League One and MLS NEXT Pro), European 2025-26 and 2026-27 and US 2026.
 
-- **Team profile**: style tags with the evidence behind each ("Possession 56%, 4th of 20"; a "proxy" chip where the measure stands in for something the data cannot see), the three teams it plays most like, its shape, its top-quarter measures, **Beware** (each weakness with its league percentile, whether that kind of weakness held up when tested, and the teams set up to punish it: likelihood, their players, how reliable they are), the fixture list, and home against away.
-- **Matchup**: from a fixture row or the sidebar's "Matchup against". Seen from either side: Danger, Opportunity, the record against teams that play like the opponent, the last six matches of both, the next meeting, and for a played meeting whether each flagged danger happened.
+- **Team profile**: the crest, name and a facts line (league and season, place on points per match, matches, coach), style tags with the evidence behind each ("Possession 56%, 4th of 20"; a "proxy" chip where the measure stands in for something the data cannot see), the three teams it plays most like, its shape, its top-quarter measures, **Beware** (each weakness with its league percentile, whether that kind of weakness held up when tested, and the teams set up to punish it: likelihood, their players, how reliable they are), the fixture list, and home against away.
+- **Matchup**: from a fixture row or the row's "Matchup against". Seen from either side: Danger, Opportunity, the record against teams that play like the opponent, the last six matches of both, the next meeting, and for a played meeting whether each flagged danger happened.
 - **Export report**: the profile or matchup as one HTML file with no outside links, ready to print to PDF.
 - **Notes** (this computer only): off unless `SCOUTING_NOTES=on` is set before starting the app; saved as Markdown under `~/soccer-data/scouting_notes/` (or `SCOUTING_NOTES_DIR`). The hosted site never shows them.
 
@@ -254,17 +253,18 @@ python scripts/screenshot.py
 scouting-report/
 ├── run_cleaning.py          # Pipeline entry point — cleans all datasets
 ├── gcp_loader.py            # Uploads to GCS, loads into BigQuery, rebuilds feature tables
-├── app.py                   # Streamlit app shell (Scouting Hub)
+├── app.py                   # Streamlit app shell (Scouting Hub): logo, the two pages, footer
 ├── schema.sql               # Full BigQuery DDL (raw tables + feature tables + percentile views)
 ├── requirements.txt
 ├── requirements-dev.txt     # + pytest
-├── .streamlit/config.toml   # Charcoal theme (lime accent) for native widgets
+├── .streamlit/config.toml   # Dim slate theme (green accent) for native widgets
 ├── src/
 │   ├── fbref_utils.py       # All cleaning, normalisation, and aggregation logic
 │   ├── similarity.py        # Similarity model and BigQuery query functions
 │   ├── teams_data.py        # The only reader of the team tables (BigQuery or DuckDB)
 │   ├── teams_loader.py      # soccer-data team marts -> BigQuery _v2 tables
-│   └── ui/                  # theme, charts, metric config, cached queries, views (teams_*.py: Teams section)
+│   ├── app_pages/           # players.py and teams.py: the two pages (bodies in src/ui/pages.py)
+│   └── ui/                  # theme, charts, metric config, cached queries, views (teams_*.py: Teams section), assets/logo.svg
 ├── tests/                   # pytest + Streamlit AppTest (BigQuery stubbed)
 ├── scripts/screenshot.py    # Playwright review screenshots
 ├── scripts/load_team_tables.py  # Teams section: load the team tables into BigQuery

@@ -33,6 +33,8 @@ PCT_LABEL_WRAP = 20
 VALUE_SIZE = 13     # px, the value label beside each percentile bar
 VALUE_WEIGHT = 600  # semibold: the number reads first without shouting
 NAME_SIZE = 13      # px, the metric names on the percentile bars' y axis
+LABEL_PX_PER_CHAR = 7.4  # px per character of a NAME_SIZE Inter label (label_px)
+LABEL_PX_PAD = 14
 
 
 def _axis(**overrides) -> dict:
@@ -82,8 +84,20 @@ def _wrap_label(text: str, width: int = PCT_LABEL_WRAP) -> str:
     return f"{text[:cut]}<br>{text[cut + 1:]}"
 
 
-def percentile_bars(rows: list[tuple[str, float | None, str]]) -> go.Figure:
+def label_px(names) -> int:
+    """Left margin (px) that fits the longest wrapped metric name in `names`. Every card
+    on a page gets the same one, so all their bars start at the same x."""
+    lines = [line for name in names for line in _wrap_label(name).split("<br>")]
+    longest = max((len(line) for line in lines), default=0)
+    return int(LABEL_PX_PER_CHAR * longest + LABEL_PX_PAD)
+
+
+def percentile_bars(rows: list[tuple[str, float | None, str]],
+                    label_px: int | None = None) -> go.Figure:
     """Horizontal 0-100 percentile bars, one per metric, coloured by band.
+
+    `label_px`: a fixed left margin for the metric
+    names instead of an automatic one, so bars line up across cards.
 
     The label reads "value · 87th" with the band ("Elite") on a second line:
     the raw value because a percentile alone hides what it means, and the
@@ -129,14 +143,20 @@ def percentile_bars(rows: list[tuple[str, float | None, str]]) -> go.Figure:
         showlegend=False,
     )
     fig.add_vline(x=50, line_color=T.MUTED, line_width=1, line_dash="dot")
+    yaxis = _axis(autorange="reversed", showgrid=False, tickfont=dict(color=T.INK_2, size=NAME_SIZE))
+    margin = dict(l=8, r=8, t=8, b=8)
+    if label_px is not None:
+        yaxis.update(automargin=False)
+        margin["l"] = label_px
     fig.update_layout(**_layout(
         height=ROW_PX * len(rows) + 60,
+        margin=margin,
         bargap=0.62,  # thin bars: the numbers carry the reading, the bar shows where it sits
         # headroom past 100 (PCT_X_MAX) so the outside labels are never clipped
         # tickangle 0: a long metric name narrows the plot and Plotly would rotate the ticks
         xaxis=_axis(range=[0, PCT_X_MAX], tickvals=[0, 25, 50, 75, 100], tickangle=0,
                     title=dict(text="Percentile in position pool", font=dict(color=T.MUTED, size=11))),
-        yaxis=_axis(autorange="reversed", showgrid=False, tickfont=dict(color=T.INK_2, size=NAME_SIZE)),
+        yaxis=yaxis,
     ))
     return fig
 

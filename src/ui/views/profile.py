@@ -173,19 +173,19 @@ def render(pool: pd.DataFrame | None, player: str, season: str, group: str) -> N
     cards = [(category, rows, "") for category, rows in by_category.items()]
     if group != "GK" and metrics.is_big_five(player_row.get("Source"), league):
         cards.append(_big_five_card(as_position, ranked, player_row, layout_group, scope))
-    # cards dealt into two columns by height, so the columns end level instead
-    # of each pair of cards being as tall as the taller one
-    weights = [len(rows) + 2 + (1 if note else 0) for _, rows, note in cards]
-    for col, indexes in zip(st.columns(2, gap="medium"), build.balance_columns(weights)):
-        with col:
-            for category, rows, note in (cards[i] for i in indexes):
-                with st.container(border=True, key=f"card_profile_{stats.slug(category)}"):
-                    st.markdown(theme.card_title_html(category), unsafe_allow_html=True)
-                    if note:
-                        st.caption(note)
-                    bars = [(r.label, r.pct, r.text) for r in rows]
-                    st.plotly_chart(viz.percentile_bars(bars), config=viz.PLOTLY_CONFIG, theme=None,
-                                    width="stretch", key=f"pct_{stats.slug(category)}")
+    # an even grid: cards in pairs that end level (the CSS stretches a pair's shorter card;
+    # stacked on a phone, each card keeps its own height), and one label width for the
+    # whole page so every bar starts at the same x. A card's note sits in the (i) by its
+    # title, not above its bars.
+    margin = viz.label_px(r.label for _, rows, _ in cards for r in rows)
+    for pair in (cards[i:i + 2] for i in range(0, len(cards), 2)):
+        for col, (category, rows, note) in zip(st.columns(2, gap="medium"), pair):
+            with col, st.container(border=True, key=f"card_profile_{stats.slug(category)}"):
+                st.markdown(theme.card_title_html(category, help=note), unsafe_allow_html=True)
+                bars = [(r.label, r.pct, r.text) for r in rows]
+                st.plotly_chart(viz.percentile_bars(bars, label_px=margin),
+                                config=viz.PLOTLY_CONFIG, theme=None, width="stretch",
+                                key=f"pct_{stats.slug(category)}")
     note = BAND_NOTE if family == metrics.FBREF else f"{BAND_NOTE} {NA_NOTE}"
     st.markdown(theme.band_key_html(note), unsafe_allow_html=True)
 

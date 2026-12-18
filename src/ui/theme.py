@@ -1,10 +1,11 @@
-"""Charcoal design tokens, global CSS and small HTML helpers.
+"""Dim slate design tokens, global CSS and small HTML helpers.
 
 Ported from the Basketball Intelligence Platform (dashboard/lib/theme.py:
 kpi(), card(), chip(), tip(); lib/media.py: avatar initials) and restyled
-as a charcoal page lit by a pitch-green accent with a teal partner:
-selected states (Streamlit's primaryColor), section bars, tile edges, the
-avatar ring and the hero glow. Percentile bands run red, orange, green.
+as a dim slate page (not black, not bright) with rounded panels that carry no
+outlines and one pitch-green accent: selected states (Streamlit's
+primaryColor), section bars, the avatar ring. Percentile bands run amber
+(weak), slate, mid green, green (top); no traffic-light red.
 .streamlit/config.toml mirrors the tokens for native widgets
 (tests/test_theme.py keeps the two in sync).
 
@@ -22,33 +23,31 @@ from typing import Iterable, Sequence
 
 from src.ui import flags, stats
 
-PAGE = "#0e1012"        # app background, neutral charcoal
-SURFACE = "#16191c"     # cards, chart surface, sidebar
-SURFACE_2 = "#1d2125"   # hover, table header, inputs, chip fill
-BORDER = "#2a2f34"      # card and table borders
-INK = "#eef0f2"         # primary text
-INK_2 = "#b6bcc2"       # secondary text
-MUTED = "#858c93"       # labels, captions
-GRID = "rgba(238,240,242,0.07)"  # chart gridlines
+PAGE = "#1a1f26"        # app background, dim slate
+SURFACE = "#222831"     # panels, chart surface
+SURFACE_2 = "#2a313b"   # hover, table header, inputs, chip fill
+BORDER = "#323a45"      # hairline dividers and table rules (panels have no outline)
+INK = "#eef1f4"         # primary text
+INK_2 = "#bcc4cd"       # secondary text
+MUTED = "#8f98a3"       # labels, captions
+GRID = "rgba(238,241,244,0.07)"  # chart gridlines
 # Interface accent, pitch green (the Elite band colour): primaryColor (tabs,
 # focus), section bars, KPI tile edges, the avatar ring, the position chip and
 # the brand word. ACCENT_2 (teal) only ever appears in gradients with it.
-ACCENT = "#58c77e"
+ACCENT = "#5ccf8c"
 ACCENT_2 = "#3fb8c9"
-ACCENT_RGB = "88,199,126"  # ACCENT as r,g,b for translucent tints
+ACCENT_RGB = "92,207,140"  # ACCENT as r,g,b for translucent tints
 ACCENT_2_RGB = "63,184,201"
 RULE = "#c9cfd4"        # chalk: links and neutral emphasis
 PLAYER = "#5aa82c"      # selected player series in charts (dumbbell A; passes the validator on SURFACE)
 COMPARE = "#7c7cf2"     # comparison player series in charts (dumbbell B)
 # Percentile bands <25 Poor, 25-49 Below avg, 50-74 Above avg, 75+ Elite:
-# red, orange, deep green, bright green. The dataviz validator (dark, on
-# SURFACE) passes chroma, CVD separation (worst adjacent dE 9.0, protan:
-# orange vs deep green), the normal-vision floor (15.5) and 3:1 contrast. It
-# fails only its "similar lightness" check, on purpose: the lightness gap
-# between orange and the deep green is what keeps them apart for red-green
-# colour-blind readers. Every bar also carries its band in words.
-PCT_RAMP = ("#e5484d", "#f08c2e", "#2e8f57", "#58c77e")
-RADIUS = "2px"
+# amber (the site's weakness colour), slate, mid green, the accent green. Only
+# the two ends carry colour that shouts; the middle bands stay quiet. Every bar
+# also carries its band in words, so colour is never the only cue.
+PCT_RAMP = ("#e3b26a", "#8a949e", "#3a8f62", "#5ccf8c")
+RADIUS = "10px"
+LOGO_GUTTER = "192px"   # st.logo's slot (16px margin + the 168px wordmark + 8px)
 
 FONT_BODY = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif'
 FONT_DISPLAY = '"Barlow Condensed", "Arial Narrow", "Inter", sans-serif'
@@ -59,49 +58,52 @@ CSS = f"""
 <style>
 @import url('{FONTS_URL}');
 
-/* ---- page: charcoal with a faint green and teal glow at the top ---- */
-.stApp {{ background: radial-gradient(1100px 520px at 12% -12%, rgba({ACCENT_RGB},0.10), transparent 60%),
-                      radial-gradient(900px 420px at 100% -8%, rgba({ACCENT_2_RGB},0.08), transparent 60%), {PAGE}; }}
+/* ---- page: flat dim slate ---- */
+.stApp {{ background: {PAGE}; }}
 
-/* ---- main column: Streamlit pads 6rem above the first block; 3rem clears its
-   top toolbar and lifts the title ---- */
-.stApp .block-container {{ padding-top: 3rem; }}
-
-/* ---- hero ---- */
-.fl-hero {{
-  position: relative; overflow: hidden;
-  background: linear-gradient(120deg, rgba({ACCENT_RGB},0.20) 0%, rgba({ACCENT_2_RGB},0.10) 42%, rgba(22,25,28,0) 75%), {SURFACE};
-  border: 1px solid {BORDER}; border-left: 3px solid {ACCENT}; border-radius: {RADIUS};
-  padding: 1.3rem 1.6rem; margin-bottom: 1rem;
+/* ---- top bar: logo left (st.logo), the page links centred on the page. On phones
+   Streamlit moves the links into its side menu by itself. ---- */
+.stApp header {{ background: #161b21; border-bottom: 1px solid {BORDER}; }}
+@media (min-width: 641px) {{
+  /* the links' strip fills the bar between equal side gutters (LOGO_GUTTER), so its
+     centre is the page's centre; the menu on the right floats over the right gutter */
+  .stApp header div:has(> .rc-overflow) {{ position: relative; }}
+  .stApp header .rc-overflow {{ flex: 1 1 auto; justify-content: center;
+                                padding-right: {LOGO_GUTTER}; box-sizing: border-box; }}
+  .stApp header div:has(> .stMainMenu) {{ position: absolute; right: 16px; top: 50%;
+                                          transform: translateY(-50%); }}
 }}
-.fl-hero-title {{ font-family: {FONT_DISPLAY}; font-weight: 800; font-size: 2.6rem; line-height: 1;
-                  letter-spacing: .01em; text-transform: uppercase; color: {INK}; }}
-.fl-hero-title em {{ font-style: normal; color: {ACCENT};
-                     background: linear-gradient(90deg, {ACCENT}, {ACCENT_2});
-                     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }}
-.fl-hero-sub {{ margin-top: .45rem; font-size: .92rem; color: {INK_2}; }}
-.fl-hero-meta {{ margin-top: .3rem; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase;
-                 color: {MUTED}; font-weight: 600; }}
 
-/* ---- cards ---- */
-.fl-card {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: {RADIUS};
+/* ---- main column: 5rem clears the top bar ---- */
+.stApp .block-container {{ padding-top: 5rem; }}
+
+/* ---- cards: rounded panels with no outline ---- */
+.fl-card {{ background: {SURFACE}; border: 1px solid {SURFACE}; border-radius: {RADIUS};
             padding: 1rem 1.2rem; margin-bottom: .75rem; }}
 .fl-card-title {{ display: flex; align-items: center; margin: 0 0 .6rem 0; font-size: .74rem;
                   font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: {MUTED}; }}
 .fl-card-title::before {{ content: ""; display: inline-block; width: 3px; height: .95em;
-                          background: linear-gradient(180deg, {ACCENT}, {ACCENT_2}); border-radius: {RADIUS};
-                          margin-right: .55rem; }}
-.stApp [class*="st-key-card"] {{ background: {SURFACE}; border-color: {BORDER}; border-radius: {RADIUS}; }}
+                          background: {ACCENT}; border-radius: 2px; margin-right: .55rem; }}
+.stApp [class*="st-key-card"] {{ background: {SURFACE}; border-color: {SURFACE}; border-radius: {RADIUS}; }}
+/* Profile cards side by side end level: the pair's columns already stretch to the taller
+   one; let the column's block, the card's wrapper and the card fill that height. */
+.stApp div:has(> div > [class*="st-key-card_profile"]) {{ height: 100%; }}
+.stApp div:has(> [class*="st-key-card_profile"]) {{ flex: 1 1 auto; }}
+.stApp [class*="st-key-card_profile"] {{ height: 100%; }}
 
 /* ---- identity card + KPI tiles ---- */
 .fl-identity {{ display: flex; align-items: center; gap: 1rem; }}
 .fl-avatar {{ display: inline-flex; align-items: center; justify-content: center; flex: none;
               position: relative; overflow: hidden; border-radius: 50%; border: 2px solid {ACCENT};
-              background: rgba({ACCENT_RGB},0.10); box-shadow: 0 0 0 3px rgba({ACCENT_RGB},0.12);
+              background: rgba({ACCENT_RGB},0.10);
               color: {INK}; font-family: {FONT_DISPLAY}; font-weight: 700; }}
 .fl-name {{ font-family: {FONT_DISPLAY}; font-weight: 700; font-size: 2.1rem; line-height: 1.05;
             letter-spacing: .01em; color: {INK}; }}
 .fl-chips {{ display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .45rem; }}
+.fl-meta {{ margin-top: .4rem; font-size: .88rem; line-height: 1.6; color: {INK_2}; }}
+.fl-meta .fl-fact {{ white-space: nowrap; }}
+.fl-meta .fl-dot {{ color: {MUTED}; }}
+.fl-meta .fl-src {{ color: {MUTED}; font-size: .78rem; }}
 .fl-tags {{ list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }}
 .fl-tags li {{ margin: 0; color: {INK}; font-weight: 600; }}
 .fl-tags .fl-chip {{ margin-left: .4rem; font-size: .68rem; padding: 0 8px; vertical-align: 1px; }}
@@ -109,8 +111,8 @@ CSS = f"""
                     font-variant-numeric: tabular-nums; margin-top: .1rem; }}
 .fl-card-text {{ color: {INK}; margin: 0; }}
 .fl-card-text .fl-chip {{ margin-left: .5rem; font-size: .68rem; padding: 0 8px; vertical-align: 1px; }}
-.fl-chip {{ display: inline-block; padding: 2px 10px; border-radius: {RADIUS}; background: {SURFACE_2};
-            border: 1px solid {BORDER}; color: {INK_2}; font-size: .75rem; font-weight: 600;
+.fl-chip {{ display: inline-block; padding: 2px 10px; border-radius: 999px; background: {SURFACE_2};
+            border: 1px solid {SURFACE_2}; color: {INK_2}; font-size: .75rem; font-weight: 600;
             letter-spacing: .02em; }}
 .fl-avatar img {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
                   object-position: center top; border: 0; background: {SURFACE_2}; color: transparent; font-size: 0; }}
@@ -122,12 +124,10 @@ CSS = f"""
 .fl-flag {{ width: 18px; height: 13px; object-fit: cover; border-radius: 1px;
             box-shadow: 0 0 0 1px rgba(238,240,242,0.18); }}
 /* the position chip (chip(..., accent=True)) */
-.fl-chip-accent {{ color: {ACCENT}; border-color: rgba({ACCENT_RGB},0.55); background: rgba({ACCENT_RGB},0.10); }}
+.fl-chip-accent {{ color: {ACCENT}; border-color: rgba({ACCENT_RGB},0.35); background: rgba({ACCENT_RGB},0.10); }}
 .fl-kpi-row {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: .6rem;
                margin-bottom: 1rem; }}
-.fl-kpi {{ background: linear-gradient(160deg, rgba({ACCENT_RGB},0.08) 0%, rgba({ACCENT_RGB},0) 55%), {SURFACE};
-           border: 1px solid {BORDER}; border-left: 3px solid {ACCENT};
-           border-radius: {RADIUS}; padding: .65rem .6rem; }}
+.fl-kpi {{ background: {SURFACE}; border-radius: {RADIUS}; padding: .7rem .8rem; }}
 .fl-kpi-label {{ display: flex; align-items: center; font-size: .7rem; text-transform: uppercase;
                  letter-spacing: .09em; color: {MUTED}; font-weight: 600; }}
 .fl-kpi-value {{ font-family: {FONT_DISPLAY}; font-size: 1.75rem; font-weight: 700; line-height: 1.1;
@@ -152,7 +152,7 @@ CSS = f"""
 /* ---- Stats tab: plain tables in cards, dealt into two level columns ---- */
 .fl-stat-grid {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }}
 .fl-stat-col {{ display: flex; flex-direction: column; gap: 1rem; min-width: 0; }}
-.fl-stat-card {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: {RADIUS}; padding: 1rem 1.15rem .55rem; }}
+.fl-stat-card {{ background: {SURFACE}; border-radius: {RADIUS}; padding: 1rem 1.15rem .55rem; }}
 .fl-stat-card .fl-card-title {{ margin-bottom: .5rem; }}
 .fl-stat-note {{ font-size: .78rem; color: {MUTED}; margin: -.15rem 0 .5rem; line-height: 1.4; }}
 .stApp table.fl-stat-table {{ width: 100%; margin: 0; border: none; border-collapse: collapse; table-layout: fixed;
@@ -175,7 +175,7 @@ CSS = f"""
 /* ---- percentile band key (Profile tab): one row per band, caption-sized ---- */
 .fl-band-key {{ margin: .4rem 0 .8rem; font-size: .78rem; line-height: 1.45; color: {MUTED}; }}
 .fl-band-row {{ display: flex; align-items: center; gap: .45rem; }}
-.fl-band-swatch {{ display: inline-block; flex: none; width: 10px; height: 10px; border-radius: {RADIUS}; }}
+.fl-band-swatch {{ display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 3px; }}
 .fl-band-label {{ min-width: 5.2rem; color: {INK_2}; font-weight: 600; }}
 .fl-band-range {{ color: {MUTED}; }}
 .fl-band-note {{ margin-top: .3rem; color: {MUTED}; }}
@@ -193,13 +193,21 @@ CSS = f"""
                    letter-spacing: .01em; }}
 .fl-empty-body {{ font-size: .88rem; color: {INK_2}; margin-top: .25rem; }}
 
-/* ---- sidebar ---- */
-.fl-brand {{ font-family: {FONT_DISPLAY}; font-weight: 800; font-size: 1.35rem; text-transform: uppercase;
-             letter-spacing: .02em; line-height: 1.1; color: {INK}; }}
-.fl-brand em {{ font-style: normal; color: {ACCENT}; }}
-.fl-brand-sub {{ font-size: .72rem; color: {MUTED}; margin: .2rem 0 .6rem; }}
 .fl-label {{ font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
              color: {MUTED}; margin: .9rem 0 .15rem; }}
+
+/* ---- Teams: crest and league tiles (links), team header ---- */
+.fl-tiles {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .6rem;
+             margin: .3rem 0 1rem; }}
+.stApp a.fl-tile {{ display: flex; align-items: center; gap: .7rem; padding: .7rem .8rem;
+                   background: {SURFACE}; border-radius: {RADIUS}; text-decoration: none; color: {INK};
+                   transition: background .12s ease; }}
+.stApp a.fl-tile:hover {{ background: {SURFACE_2}; }}
+.fl-tile img {{ width: 30px; height: 30px; object-fit: contain; flex: none; }}
+.fl-tiles-league .fl-tile img {{ background: #e9edf1; border-radius: 7px; padding: 3px; box-sizing: border-box; }}
+.fl-tile-title {{ display: block; font-weight: 600; font-size: .9rem; line-height: 1.2; }}
+.fl-tile-sub {{ display: block; color: {MUTED}; font-size: .76rem; }}
+.fl-crest {{ width: 56px; height: 56px; object-fit: contain; flex: none; }}
 
 /* ---- footer ---- */
 .fl-footer {{ margin-top: 2.5rem; padding-top: .9rem; border-top: 1px solid {BORDER}; font-size: .76rem;
@@ -208,12 +216,12 @@ CSS = f"""
 
 /* ---- phones (<= 640px, Streamlit's column-stacking breakpoint) ---- */
 @media (max-width: 640px) {{
-  .fl-hero {{ padding: 1rem 1.1rem; }}
-  .fl-hero-title {{ font-size: 1.9rem; }}
   .fl-name {{ font-size: 1.6rem; }}
   .fl-kpi-row {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
   .fl-kpi-value {{ font-size: 1.5rem; }}
   .fl-stat-grid {{ grid-template-columns: minmax(0, 1fr); }}
+  .fl-tiles {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+  .fl-crest {{ width: 44px; height: 44px; }}
 }}
 </style>
 """
@@ -284,21 +292,30 @@ def flag_chip(nation: str) -> str:
     return f'<span class="fl-chip fl-chip-nation">{flag}{esc(nation)}</span>'
 
 
-def identity_html(name: str, chips: Sequence[str], photo_url: str | None = None) -> str:
-    """Avatar, name and chips. `chips` are chip() HTML strings (already escaped)."""
+def flag_text(nation: str) -> str:
+    """The nation for the identity meta line: flag and code, no chip."""
+    url = flags.flag_url(nation)
+    flag = (f'<img class="fl-flag" src="{esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">'
+            if url else "")
+    return f'<span class="fl-chip-nation">{flag}{esc(nation)}</span>'
+
+
+def meta_html_line(parts: Sequence[str]) -> str:
+    """Facts separated by dots. Each fact stays on one line; a wrap falls after a dot,
+    never before one. `parts` are HTML strings, already escaped."""
+    facts = '<span class="fl-dot"> · </span>'.join(f'<span class="fl-fact">{p}</span>' for p in parts)
+    return f'<div class="fl-meta">{facts}</div>'
+
+
+def identity_html(name: str, chips: Sequence[str], photo_url: str | None = None,
+                  meta: Sequence[str] = ()) -> str:
+    """Avatar, name, chips and a quiet meta line. `chips` and `meta` are HTML strings
+    (already escaped): chips for what he is (position, role), meta for the facts
+    (club, league, season, age, nation, source) separated by dots."""
+    meta_html = meta_html_line(meta) if meta else ""
     return (f'<div class="fl-card"><div class="fl-identity">{avatar_html(name, photo_url=photo_url)}'
             f'<div><div class="fl-name">{esc(name)}</div>'
-            f'<div class="fl-chips">{"".join(chips)}</div></div></div></div>')
-
-
-def hero_html(title: str, highlight: str, sub: str, meta: str) -> str:
-    return (f'<div class="fl-hero"><div class="fl-hero-title">{esc(title)} <em>{esc(highlight)}</em></div>'
-            f'<div class="fl-hero-sub">{esc(sub)}</div><div class="fl-hero-meta">{esc(meta)}</div></div>')
-
-
-def brand_html() -> str:
-    return ('<div class="fl-brand">⚽ Scouting <em>Hub</em></div>'
-            '<div class="fl-brand-sub">19 leagues · 2017/18 to 2026</div>')
+            f'<div class="fl-chips">{"".join(chips)}</div>{meta_html}</div></div></div>')
 
 
 def section_label_html(text: str) -> str:

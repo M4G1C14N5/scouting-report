@@ -93,6 +93,21 @@ def teams(league_code: str, season_label: str) -> pd.DataFrame:
             .sort_values("team_name").reset_index(drop=True))
 
 
+@st.cache_data(ttl=TTL, show_spinner="Loading teams…")
+def team_index() -> pd.DataFrame:
+    """Every team of every shown league-season, one read, for the Teams pickers and crest
+    tiles: league_code, season_label, team_id, team_name, matches, points (points per match
+    x matches, rounded), league_rank, league_teams (rank on points per match)."""
+    rows = _read("team_style_profile", {"span": "season", "measure": "points_pm"})
+    shown = league_seasons()[["league_code", "season_label"]]
+    rows = rows.merge(shown, on=["league_code", "season_label"])
+    rows["points"] = (rows["value"] * rows["matches"]).round().astype(int)
+    cols = ["league_code", "season_label", "team_id", "team_name", "matches", "points",
+            "league_rank", "league_teams"]
+    return rows[cols].sort_values(["league_code", "season_label", "league_rank", "team_name"],
+                                  kind="stable").reset_index(drop=True)
+
+
 @st.cache_data(ttl=TTL, show_spinner="Loading the profile…")
 def profile(league_code: str, season_label: str, team_id: int) -> pd.DataFrame:
     """Every span and measure of one team (long format)."""

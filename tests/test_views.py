@@ -151,16 +151,16 @@ def _new_source_row(**extra) -> dict:
     return row
 
 
-def test_header_shows_the_source_as_a_chip():
+def test_header_shows_the_source_last_on_the_facts_line():
     md = _markdown(_run(header_row_script, _new_source_row()))
-    assert '<span class="fl-chip">American Soccer Analysis</span>' in md
-    assert '<span class="fl-chip">2026</span>' in md  # a US calendar season stays "2026"
+    assert '<span class="fl-src">American Soccer Analysis</span>' in md
+    assert '<span class="fl-fact">2026</span>' in md  # a US calendar season stays "2026"
     assert md.index("USL League One") < md.index("American Soccer Analysis")
 
 
-def test_header_fbref_rows_get_the_fbref_chip():
+def test_header_fbref_rows_name_fbref_as_the_source():
     md = _markdown(_run(header_script, "Mohamed Salah", fakes.LATEST))
-    assert '<span class="fl-chip">FBref</span>' in md
+    assert '<span class="fl-src">FBref</span>' in md
 
 
 def test_header_without_a_source_has_no_source_chip():
@@ -341,7 +341,7 @@ def test_similar_selection_shows_dumbbell_and_view_profile_jumps(stub_similar):
     assert at.session_state["f_season"] == fakes.LATEST
     assert at.session_state["f_league"] == "All leagues"
     assert at.session_state["f_club"] == "All clubs"
-    assert at.session_state["season_switch"] == fakes.LATEST
+    assert at.session_state["_switch_for"] == "Erling Haaland"
 
 
 def test_similar_below_threshold(stub_similar):
@@ -765,8 +765,9 @@ def test_header_nation_chip_has_a_flag():
 
     row = {"Player": "Bukayo Saka", "position_group": "ATT", "Squad": "Arsenal", "League": "Premier League",
            "Season": "2025-2026", "Nation": "ENG", "Source": "API-Football + Understat"}
-    chips = "".join(header.chips_for(row))
-    assert 'src="https://flagcdn.com/w40/gb-eng.png"' in chips and ">ENG</span>" in chips
+    meta = "".join(header.meta_for(row))
+    assert 'src="https://flagcdn.com/w40/gb-eng.png"' in meta and ">ENG</span>" in meta
+    assert len(header.chips_for(row)) == 1  # chips say what he is; the facts go on the meta line
     assert header.photo_of({"photo_url": " "}) is None and header.photo_of({"photo_url": None}) is None
     assert header.photo_of({"photo_url": "https://x/1.png"}) == "https://x/1.png"
 

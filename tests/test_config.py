@@ -12,20 +12,20 @@ def _config() -> dict:
     return tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
 
 
-def test_theme_mirrors_charcoal_tokens():
+def test_theme_mirrors_dim_slate_tokens():
     cfg = _config()
     theme = cfg["theme"]
     assert theme["base"] == "dark"
-    assert theme["primaryColor"] == "#58c77e"
-    assert theme["backgroundColor"] == "#0e1012"
-    assert theme["secondaryBackgroundColor"] == "#1d2125"
-    assert theme["textColor"] == "#eef0f2"
-    assert theme["borderColor"] == "#2a2f34"
-    assert theme["baseRadius"] == "2px"
-    assert theme["buttonRadius"] == "2px"
-    assert theme["dataframeHeaderBackgroundColor"] == "#1d2125"
-    assert theme["dataframeBorderColor"] == "#2a2f34"
-    assert theme["sidebar"]["backgroundColor"] == "#16191c"
+    assert theme["primaryColor"] == "#5ccf8c"
+    assert theme["backgroundColor"] == "#1a1f26"
+    assert theme["secondaryBackgroundColor"] == "#2a313b"
+    assert theme["textColor"] == "#eef1f4"
+    assert theme["borderColor"] == "#323a45"
+    assert theme["baseRadius"] == "10px"
+    assert theme["buttonRadius"] == "10px"
+    assert theme["dataframeHeaderBackgroundColor"] == "#2a313b"
+    assert theme["dataframeBorderColor"] == "#323a45"
+    assert theme["sidebar"]["backgroundColor"] == "#222831"
 
 
 def test_theme_fonts_are_inter_and_barlow_condensed():

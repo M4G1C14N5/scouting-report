@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="28" viewBox="0 0 168 28">
+  <!-- Scouting Hub wordmark for st.logo. textLength fixes each word's width, so the mark
+       keeps its condensed shape in whichever bold sans the device has. -->
+  <text x="0" y="22" font-family="'Barlow Condensed','Arial Narrow','Roboto Condensed','Helvetica Neue',Arial,sans-serif"
+        font-size="25" font-weight="800" letter-spacing="0.5" fill="#eef1f4"
+        textLength="113" lengthAdjust="spacingAndGlyphs">SCOUTING</text>
+  <text x="121" y="22" font-family="'Barlow Condensed','Arial Narrow','Roboto Condensed','Helvetica Neue',Arial,sans-serif"
+        font-size="25" font-weight="800" letter-spacing="0.5" fill="#5ccf8c"
+        textLength="46" lengthAdjust="spacingAndGlyphs">HUB</text>
+</svg>
