@@ -76,6 +76,10 @@ CSS = f"""
   .stApp header div:has(> .stMainMenu) {{ position: absolute; right: 16px; top: 50%;
                                           transform: translateY(-50%); }}
 }}
+/* Streamlit draws the page links at 14px in a 28px button, lost beside the 32px logo */
+.stApp header .rc-overflow a {{ height: 38px; padding: 0 16px; border-radius: {RADIUS}; }}
+.stApp .stSidebar li a {{ height: 44px; padding: 0 14px; border-radius: {RADIUS}; }}
+.stApp header .rc-overflow a *, .stApp .stSidebar li a * {{ font-size: 17px; font-weight: 600; }}
 
 /* ---- main column: 5rem clears the top bar ---- */
 .stApp .block-container {{ padding-top: 5rem; }}

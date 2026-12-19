@@ -59,6 +59,12 @@ def test_top_bar_centres_the_page_links_on_desktop_only():
     assert f"padding-right: {theme.LOGO_GUTTER}" in block
 
 
+def test_page_links_are_sized_to_the_logo():
+    assert "height: 38px" in _rule(".stApp header .rc-overflow a")
+    assert "height: 44px" in _rule(".stApp .stSidebar li a")  # a comfortable tap on a phone
+    assert "font-size: 17px" in _rule(".stApp header .rc-overflow a *, .stApp .stSidebar li a *")
+
+
 def test_streamlit_config_mirrors_the_tokens():
     cfg = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))["theme"]
     assert cfg["primaryColor"] == theme.ACCENT
