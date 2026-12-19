@@ -154,14 +154,14 @@ UI code lives in `src/ui/`: theme, charts, cached queries and views. Per-positio
 
 The **Teams** page has its own picker row: League · Team · Season · Matchup against. The Team box is a list and a search in one: under "All leagues" it holds every team with its league (type "ars" for Arsenal or Marseille; the league comes with the team), under a league it lists that season's teams in table order. With no team picked the page shows league tiles, then a league's crests in table order; each tile is a link (`/teams?league=ENG1&season=2025-2026&team=42`), and the address bar always holds the current pick, so a team page can be shared. A league opens on its newest finished season; "2026-27 (so far)" is one click away. Teams covers the leagues with match stats (every Hub league except the USL Championship, USL League One and MLS NEXT Pro), European 2025-26 and 2026-27 and US 2026.
 
-- **Team profile**: the crest, name and a facts line (league and season, place on points per match, matches, coach), style tags with the evidence behind each ("Possession 56%, 4th of 20"; a "proxy" chip where the measure stands in for something the data cannot see), the three teams it plays most like, its shape, its top-quarter measures, **Beware** (each weakness with its league percentile, whether that kind of weakness held up when tested, and the teams set up to punish it: likelihood, their players, how reliable they are), the fixture list, and home against away.
+- **Team profile**: the crest, name, a facts line and four headline numbers with their league rank (points, goals, conceded, possession), then three pictures. **The line-up**: the most regular starter in each place of the main formation, on a pitch, with the share of chances from the left, middle and right (green when the league's top quarter). **The season**: one bar per match, up for a win, down for a loss, as tall as the margin. **Where they can be hurt**: weaknesses that held up when tested, how exposed the team is, and the crests of the teams set up to use each one, grouped by likelihood, with every team's players and reliability one tap deeper; weaknesses that did not hold up share one line as leads. Beside them, **In words**: style tags with the evidence behind each ("Possession 56%, 4th of 20"; a "proxy" chip where the measure stands in for something the data cannot see) and the three teams it plays most like. Tabs hold the fixtures, home against away, all the numbers and the report. The pictures are plain HTML (`src/ui/team_visuals.py`), so they reflow on a phone.
 - **Matchup**: from a fixture row or the row's "Matchup against". Seen from either side: Danger, Opportunity, the record against teams that play like the opponent, the last six matches of both, the next meeting, and for a played meeting whether each flagged danger happened.
 - **Export report**: the profile or matchup as one HTML file with no outside links, ready to print to PDF.
 - **Notes** (this computer only): off unless `SCOUTING_NOTES=on` is set before starting the app; saved as Markdown under `~/soccer-data/scouting_notes/` (or `SCOUTING_NOTES_DIR`). The hosted site never shows them.
 
 Wording is a likelihood ("Likely threat", "Could become a threat"), never a prediction, and every page says the data does not know who is injured or suspended. A season still being played shows a "Data through" date; API-Football data currently stops at 1 Dec 2026.
 
-Every number is computed in the soccer-data repo and copied into nine BigQuery tables (`team_style_profile_v2`, `team_style_tags_v2`, `team_threats_v2` and others) by `scripts/load_team_tables.py`. The app reads them only through `src/teams_data.py`, which can also read the soccer-data warehouse file directly (`TEAMS_BACKEND=duckdb`), so moving the Teams section to another site means changing that one module.
+Every number is computed in the soccer-data repo and copied into ten BigQuery tables (`team_style_profile_v2`, `team_style_tags_v2`, `team_threats_v2` and others) by `scripts/load_team_tables.py`. The app reads them only through `src/teams_data.py`, which can also read the soccer-data warehouse file directly (`TEAMS_BACKEND=duckdb`), so moving the Teams section to another site means changing that one module.
 
 ### Screenshots
 
@@ -264,7 +264,7 @@ scouting-report/
 │   ├── teams_data.py        # The only reader of the team tables (BigQuery or DuckDB)
 │   ├── teams_loader.py      # soccer-data team marts -> BigQuery _v2 tables
 │   ├── app_pages/           # players.py and teams.py: the two pages (bodies in src/ui/pages.py)
-│   └── ui/                  # theme, charts, metric config, cached queries, views (teams_*.py: Teams section), assets/logo.svg
+│   └── ui/                  # theme, charts, metric config, cached queries, views (teams_*.py: Teams section), team_visuals.py (a team's pictures), assets/logo.svg
 ├── tests/                   # pytest + Streamlit AppTest (BigQuery stubbed)
 ├── scripts/screenshot.py    # Playwright review screenshots
 ├── scripts/load_team_tables.py  # Teams section: load the team tables into BigQuery

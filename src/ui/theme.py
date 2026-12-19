@@ -47,6 +47,9 @@ COMPARE = "#7c7cf2"     # comparison player series in charts (dumbbell B)
 # also carries its band in words, so colour is never the only cue.
 PCT_RAMP = ("#e3b26a", "#8a949e", "#3a8f62", "#5ccf8c")
 RADIUS = "10px"
+WEAK = PCT_RAMP[0]      # amber: where a team can be hurt, lost matches
+PITCH = "#1d242b"       # the line-up pitch, between PAGE and SURFACE
+LIGHT_CHIP = "#e9edf1"  # disc behind crests and league logos, so dark ones stay visible
 LOGO_GUTTER = "192px"   # st.logo's slot (16px margin + the 168px wordmark + 8px)
 
 FONT_BODY = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif'
@@ -204,10 +207,109 @@ CSS = f"""
                    transition: background .12s ease; }}
 .stApp a.fl-tile:hover {{ background: {SURFACE_2}; }}
 .fl-tile img {{ width: 30px; height: 30px; object-fit: contain; flex: none; }}
-.fl-tiles-league .fl-tile img {{ background: #e9edf1; border-radius: 7px; padding: 3px; box-sizing: border-box; }}
+.fl-tiles-league .fl-tile img {{ background: {LIGHT_CHIP}; border-radius: 7px; padding: 3px; box-sizing: border-box; }}
 .fl-tile-title {{ display: block; font-weight: 600; font-size: .9rem; line-height: 1.2; }}
 .fl-tile-sub {{ display: block; color: {MUTED}; font-size: .76rem; }}
 .fl-crest {{ width: 56px; height: 56px; object-fit: contain; flex: none; }}
+
+/* ---- a team's page (src/ui/team_visuals.py): headline numbers, pitch, season, weaknesses ---- */
+.fl-tv-card {{ background: {SURFACE}; border-radius: {RADIUS}; padding: 1.1rem 1.2rem; min-width: 0; margin-bottom: 1rem; }}
+.stApp .fl-tv-card h3 {{ display: flex; align-items: center; margin: 0; padding: 0; font: 650 1.05rem/1.3 {FONT_BODY};
+                        letter-spacing: 0; color: {INK}; }}
+.stApp .fl-tv-card p {{ margin: 0; font-size: .86rem; color: {INK_2}; }}
+.stApp .fl-tv-card p.fl-tv-sub {{ color: {MUTED}; font-size: .82rem; margin: .15rem 0 .9rem; }}
+.fl-tv-card .fl-tags {{ margin-top: .7rem; }}
+.stApp .fl-tv-card .fl-tags li {{ font-size: .9rem; margin: 0; padding: 0; }}
+.fl-tv-heads {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 1rem; }}
+.fl-tv-heads > div {{ padding: 0 1rem; border-left: 1px solid {BORDER}; }}
+.fl-tv-heads > div:first-child {{ border-left: 0; padding-left: 0; }}
+.fl-tv-heads span {{ display: block; color: {MUTED}; font-size: .78rem; }}
+.fl-tv-heads b {{ font-size: 1.45rem; font-weight: 650; margin-right: .45rem; color: {INK}; }}
+.fl-tv-heads small {{ color: {INK_2}; font-size: .78rem; }}
+.fl-tv-grid {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin-bottom: 1rem; }}
+.fl-tv-grid .fl-tv-card {{ margin-bottom: 0; }}
+.fl-tv-stack {{ display: grid; gap: 1rem; grid-template-rows: auto 1fr; min-width: 0; }}
+.fl-tv-grid.solo {{ grid-template-columns: minmax(0, 1fr); }}
+.fl-tv-pitch {{ position: relative; aspect-ratio: 100 / 112; max-width: 480px; margin: 0 auto;
+               border: 1px solid rgba(238,241,244,.16); border-radius: {RADIUS}; background: {PITCH}; }}
+.fl-tv-pitch.deep {{ aspect-ratio: 100 / 122; }}
+.fl-tv-pitch > i {{ position: absolute; border: 1px solid rgba(238,241,244,.13); }}
+.fl-tv-pitch > i.half {{ left: 0; right: 0; top: 52%; height: 0; border-width: 1px 0 0; }}
+.fl-tv-pitch > i.ring {{ left: 38%; width: 24%; aspect-ratio: 1; top: 52%; transform: translateY(-50%); border-radius: 50%; }}
+.fl-tv-pitch > i.box {{ left: 26%; right: 26%; bottom: 0; height: 16%; border-bottom: 0; }}
+.fl-tv-lanes {{ position: absolute; left: 0; right: 0; top: 0; height: 19%; display: grid;
+               grid-template-columns: repeat(3, 1fr); gap: 2px; overflow: hidden; border-radius: {RADIUS} {RADIUS} 0 0; }}
+.fl-tv-lane {{ display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2;
+              background: rgba(143,152,163,.13); color: {INK_2}; }}
+.fl-tv-lane.on {{ background: rgba({ACCENT_RGB},.26); }}
+.fl-tv-lane b {{ font-size: 1.15rem; color: {INK}; }}
+.fl-tv-lane span {{ font-size: .76rem; }}
+.fl-tv-lane small {{ font-size: .68rem; color: {INK_2}; text-align: center; }}
+.fl-tv-player {{ position: absolute; width: 76px; transform: translate(-50%, -50%); text-align: center; outline: none; }}
+.fl-tv-player .fl-avatar {{ border-color: {BORDER}; background: {SURFACE_2}; }}
+.fl-tv-player:focus-visible .fl-avatar {{ border-color: {ACCENT}; }}
+.fl-tv-player > span:last-child {{ display: block; margin-top: -2px; font-size: .74rem; font-weight: 600; line-height: 1.2;
+                                  color: {INK}; text-shadow: 0 1px 3px {PAGE}, 0 0 3px {PAGE}; }}
+.fl-tv-tip::after {{ content: attr(data-tip); position: absolute; z-index: 1000; left: 50%; transform: translateX(-50%);
+                    bottom: calc(100% + 6px); width: max-content; max-width: 220px; padding: .4rem .6rem;
+                    background: {SURFACE_2}; color: {INK}; border: 1px solid {BORDER}; border-radius: 8px;
+                    font: 400 .76rem/1.35 {FONT_BODY}; text-shadow: none; text-align: left; white-space: normal;
+                    box-shadow: 0 6px 20px rgba(0,0,0,.45); opacity: 0; visibility: hidden; pointer-events: none; }}
+.fl-tv-tip.l::after {{ left: 0; transform: none; }}
+.fl-tv-tip.r::after {{ left: auto; right: 0; transform: none; }}
+.fl-tv-tip:hover::after, .fl-tv-tip:focus::after {{ opacity: 1; visibility: visible; }}
+.fl-tv-season {{ position: relative; display: grid; gap: 2px; }}
+.fl-tv-season > i.base {{ position: absolute; left: 0; right: 0; height: 1px; background: {BORDER}; }}
+.fl-tv-match {{ position: relative; outline: none; }}
+.fl-tv-match > i {{ position: absolute; left: 8%; right: 8%; max-width: 14px; margin: 0 auto; border-radius: 3px; }}
+.fl-tv-match:hover > i, .fl-tv-match:focus > i {{ filter: brightness(1.25); }}
+.fl-tv-match > i.w, .fl-tv-key > i.w {{ background: {ACCENT}; }}
+.fl-tv-match > i.d, .fl-tv-key > i.d {{ background: {PCT_RAMP[1]}; }}
+.fl-tv-match > i.l, .fl-tv-key > i.l {{ background: {WEAK}; }}
+.fl-tv-key > i {{ display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin: 0 .35rem 0 .6rem; }}
+.fl-tv-key > i:first-child {{ margin-left: 0; }}
+.fl-tv-ends {{ display: flex; justify-content: space-between; gap: .6rem; font-size: .76rem; color: {MUTED}; margin: .25rem 0 .5rem; }}
+.stApp .fl-tv-card p.fl-tv-key {{ color: {MUTED}; font-size: .78rem; }}
+.stApp .fl-tv-card p.fl-tv-like {{ display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin-top: .9rem;
+                                  padding-top: .8rem; border-top: 1px solid {BORDER}; }}
+.fl-tv-like > span:first-child {{ color: {MUTED}; }}
+.fl-tv-team {{ display: inline-flex; align-items: center; gap: .4rem; }}
+.fl-tv-crest {{ width: 30px; height: 30px; padding: 4px; box-sizing: border-box; border-radius: 50%; background: {LIGHT_CHIP};
+               object-fit: contain; flex: none; }}
+.fl-tv-team .fl-tv-crest {{ width: 22px; height: 22px; padding: 3px; }}
+.fl-tv-weak {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.6rem; }}
+.fl-tv-weak + .fl-tv-weak {{ border-top: 1px solid {BORDER}; margin-top: 1.2rem; padding-top: 1.2rem; }}
+.stApp .fl-tv-weak h4 {{ margin: 0 0 .2rem; padding: 0; font: 650 .98rem/1.3 {FONT_BODY}; color: {WEAK}; }}
+.stApp .fl-tv-weak h5 {{ margin: 0 0 .5rem; padding: 0; font: 600 .78rem/1.3 {FONT_BODY}; color: {MUTED}; }}
+.fl-tv-meter {{ height: 8px; border-radius: 5px; background: {SURFACE_2}; margin-top: .7rem; }}
+.fl-tv-meter i {{ display: block; height: 100%; border-radius: 5px; background: {WEAK}; }}
+.fl-tv-who {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }}
+.fl-tv-opp {{ display: flex; align-items: center; gap: .55rem; margin-bottom: .55rem; font-size: .88rem; font-weight: 600; color: {INK}; }}
+.fl-tv-opp small {{ display: block; font-size: .76rem; font-weight: 400; color: {MUTED}; }}
+.stApp .fl-tv-card p.fl-tv-extra {{ color: {MUTED}; font-size: .78rem; }}
+.fl-tv-more {{ margin-top: .7rem; font-size: .82rem; color: {INK_2}; }}
+.fl-tv-more summary {{ cursor: pointer; color: {ACCENT}; width: max-content; }}
+.fl-tv-scroll {{ overflow-x: auto; margin-top: .5rem; }}
+.stApp .fl-tv-more table {{ width: 100%; min-width: 520px; margin: 0; border-collapse: collapse; font-size: .8rem; }}
+.stApp .fl-tv-more th, .stApp .fl-tv-more td {{ text-align: left; vertical-align: top; padding: .4rem .6rem .4rem 0; border: 0;
+                                              border-bottom: 1px solid {BORDER}; color: {INK_2}; }}
+.stApp .fl-tv-more th {{ color: {MUTED}; font-weight: 600; }}
+.stApp .fl-tv-card p.fl-tv-leads {{ border-top: 1px solid {BORDER}; margin-top: 1.2rem; padding-top: .9rem; }}
+.fl-tv-leads b {{ color: {INK}; font-weight: 600; }}
+@media (max-width: 800px) {{
+  .fl-tv-grid, .fl-tv-weak {{ grid-template-columns: minmax(0, 1fr); gap: 1rem; }}
+}}
+@media (max-width: 640px) {{
+  .fl-tv-card {{ padding: .95rem .9rem; }}
+  .fl-tv-heads {{ grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: .9rem; }}
+  .fl-tv-heads > div:nth-child(3) {{ border-left: 0; padding-left: 0; }}
+  .fl-tv-who {{ grid-template-columns: minmax(0, 1fr); }}
+  .fl-tv-player {{ width: 64px; }}
+  .fl-tv-player .fl-avatar {{ width: 36px !important; height: 36px !important; }}
+  .fl-tv-player > span:last-child {{ font-size: .68rem; }}
+  .fl-tv-season {{ gap: 1px; }}
+  .fl-tv-match > i {{ left: 0; right: 0; }}
+}}
 
 /* ---- footer ---- */
 .fl-footer {{ margin-top: 2.5rem; padding-top: .9rem; border-top: 1px solid {BORDER}; font-size: .76rem;

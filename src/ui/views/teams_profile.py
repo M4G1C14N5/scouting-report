@@ -1,5 +1,6 @@
-"""Team profile: style tags, plays like, shape, top-quarter measures, Beware, fixtures (each
-opens the matchup), home and away. The picker row (League · Team · Season · Matchup
+"""Team profile: headline numbers, the line-up on a pitch, the season bar by bar, the style in
+words and where the team can be hurt (pictures from src/ui/team_visuals.py), then tabs:
+fixtures (each opens the matchup), home and away, all numbers, the report. The picker row (League · Team · Season · Matchup
 against) sits at the top of the page; "Matchup against" opens a matchup too.
 
 Every number comes from src/teams_data.py (computed in soccer-data); this view only picks
@@ -12,9 +13,9 @@ import pandas as pd
 import streamlit as st
 
 from src import teams_data
-from src.ui import stats, teams, theme
+from src.ui import stats, team_visuals, teams, theme
 
-TOP_QUARTER = 75  # league percentile for the "top quarter of the league" table
+TOP_QUARTER, BOTTOM_QUARTER = 75, 25  # league percentiles marked in "All numbers"
 OPPONENT = "teams_opponent"   # picker row "Matchup against" (a team name or NO_MATCHUP)
 FIXTURE = "teams_fixture"     # the fixture a matchup was opened from, for its review
 FIXTURE_TABLE = "teams_fixture_table"
@@ -47,7 +48,7 @@ ALL_LEAGUES = "All leagues"
 LEAGUE = "teams_league"    # picker row: League (a league code or ALL_LEAGUES)
 TEAM = "teams_team"        # picker row: Team ("<league_code>:<team_id>" or None)
 SEASON = "teams_season"    # picker row: Season (a season label of the team's league)
-CREST_URL = "https://media.api-sports.io/football/teams/{}.png"
+CREST_URL = team_visuals.CREST_URL
 LEAGUE_LOGO_URL = "https://media.api-sports.io/football/leagues/{}.png"
 
 
@@ -277,12 +278,17 @@ def fixture_table(fx: pd.DataFrame, data_through) -> pd.DataFrame:
     })
 
 
-def _fixtures(league_code: str, season_label: str, team_id: int, data_through) -> None:
-    st.markdown(theme.section_label_html("Fixtures"), unsafe_allow_html=True)
+def _optional(reader, *args) -> pd.DataFrame:
+    """A table the page can do without: empty while it is not loaded yet."""
     try:
-        fx = teams_data.fixtures(league_code, season_label, team_id)
+        rows = reader(*args)
     except Exception:  # noqa: BLE001 - the table may not be loaded yet
-        fx = pd.DataFrame()
+        return pd.DataFrame()
+    return pd.DataFrame() if rows is None else rows
+
+
+def _fixtures(fx: pd.DataFrame, league_code: str, season_label: str, team_id: int,
+              data_through) -> None:
     if fx.empty:
         st.caption("Fixtures arrive with the next data load.")
         return
@@ -302,23 +308,25 @@ def _fixtures(league_code: str, season_label: str, team_id: int, data_through) -
               args=(str(row["opponent_name"]), int(row["fixture_id"])))
 
 
-def _tags_html(tags: pd.DataFrame) -> str:
-    if tags.empty:
-        return "<p class='fl-card-text'>No tag clears its threshold: a balanced profile.</p>"
-    items = []
-    for t in tags.itertuples():
-        proxy = theme.chip("proxy") if bool(t.proxy) else ""
-        items.append(f"<li>{theme.esc(t.tag)}{proxy}"
-                     f"<span class='fl-tag-evidence'>{theme.esc(t.evidence)}</span></li>")
-    return "<ul class='fl-tags'>" + "".join(items) + "</ul>"
-
-
 def _measure_rows(prof: pd.DataFrame, meas: pd.DataFrame, span: str) -> pd.DataFrame:
     rows = prof[prof["span"] == span].merge(meas, on="measure")
     rows["shown"] = [teams.fmt_value(v, u) for v, u in zip(rows["value"], rows["unit"])]
     rows["rank"] = [teams.rank_text(r, n)
                     for r, n in zip(rows["league_rank"], rows["league_teams"])]
     return rows
+
+
+def all_numbers(season_rows: pd.DataFrame) -> pd.DataFrame:
+    """Every season measure with its value and league rank, grouped as in the catalog;
+    "Stands out" marks the league's highest and lowest quarter (high is not always good)."""
+    def quarter(pct: float) -> str:
+        return ("Highest quarter" if pct >= TOP_QUARTER else
+                "Lowest quarter" if pct <= BOTTOM_QUARTER else "")
+
+    rows = season_rows.sort_values(["grp", "label"], kind="stable")
+    return pd.DataFrame({"About": rows["grp"], "Measure": rows["label"], "Value": rows["shown"],
+                         "League rank": rows["rank"],
+                         "Stands out": [quarter(p) for p in rows["league_pct"]]})
 
 
 def _empty(title: str, body: str) -> None:
@@ -362,6 +370,9 @@ def _parts(league_code: str, season_label: str, team_id: int) -> dict | None:
         "coach": f"Coach {head['coach_name']}" if pd.notna(head.get("coach_name")) else "",
         "banners": lines,
         "tags": teams_data.tags(league_code, season_label, team_id),
+        "near": near,
+        "season_rows": season_rows,
+        "league_teams": int(season_rows["league_teams"].max()),
         "like": ", ".join(near["other_team_name"]) if not near.empty else "Not enough data",
         "shape": f"{head['main_formation']} ({int(head['formations_used'])} formations used)",
         "top": top,
@@ -370,7 +381,8 @@ def _parts(league_code: str, season_label: str, team_id: int) -> dict | None:
 
 
 def _header_html(league_code: str, season_label: str, team_id: int, p: dict) -> str:
-    """Crest, name, and one facts line: league and season, table place, matches, coach."""
+    """Crest, name, one facts line (league and season, table place, matches, coach) and the
+    four headline numbers."""
     ls = teams_data.league_seasons()
     facts = [f"{teams.league_name(league_code)} {season_option(season_label, ls, league_code)}"]
     facts.extend(p.get("place") or [])
@@ -380,7 +392,7 @@ def _header_html(league_code: str, season_label: str, team_id: int, p: dict) -> 
     return (f'<div class="fl-card"><div class="fl-identity">'
             f'<img class="fl-crest" src="{theme.esc(CREST_URL.format(int(team_id)))}" alt="" '
             f'referrerpolicy="no-referrer"><div><div class="fl-name">{theme.esc(p["team_name"])}</div>'
-            f'{meta}</div></div></div>')
+            f'{meta}</div></div>{team_visuals.headlines_html(p["season_rows"])}</div>')
 
 
 def report_title(team_name: str, league_code: str, season_label: str) -> str:
@@ -404,7 +416,7 @@ def report_html(league_code: str, season_label: str, team_id: int,
                 ("Top quarter of the league", ex.table_html(p["top"]))]
     beware = teams_beware.report_body(league_code, season_label, team_id)
     if beware:
-        sections.append(("Beware", beware))
+        sections.append(("Where they can be hurt", beware))
     sections.append(("Home and away", ex.table_html(p["split"].reset_index())))
     subtitle = " ".join(b for b in p["banners"] if b != teams.INJURY_NOTE)
     return ex.report_html(report_title(p["team_name"], league_code, season_label), sections,
@@ -422,32 +434,41 @@ def render(league_code: str, season_label: str, team_id: int) -> None:
     if p is None:
         _empty("No profile for this team", "Pick another team or season.")
         return
+    from src.ui.views import teams_beware  # noqa: PLC0415 - small module, loaded on demand
+
     st.markdown(_header_html(league_code, season_label, team_id, p), unsafe_allow_html=True)
     for line in p["banners"]:
         st.caption(line)
 
-    theme.card(st, "Style", _tags_html(p["tags"]),
-               help="A tag appears only when its measure is in the top or bottom quarter of "
-                    "the league. Proxy: the measure stands in for something the data cannot "
-                    "see directly.")
-    theme.card(st, "Plays like", f"<p class='fl-card-text'>{theme.esc(p['like'])}</p>",
-               help="The three teams in this league-season with the closest style numbers.")
-    theme.card(st, "Shape", f"<p class='fl-card-text'>{theme.esc(p['shape'])}</p>")
+    scope = (league_code, season_label, team_id)
+    lineup = team_visuals.lineup_html(_optional(teams_data.lineup, *scope), p["season_rows"])
+    fx = _optional(teams_data.fixtures, *scope)
+    words = team_visuals.words_html(p["tags"], p["near"], shape="" if lineup else p["shape"])
+    st.markdown(team_visuals.page_html(lineup, team_visuals.season_html(fx), words),
+                unsafe_allow_html=True)
 
-    st.markdown(theme.section_label_html("Top quarter of the league"), unsafe_allow_html=True)
-    st.dataframe(p["top"], hide_index=True, width="stretch")
+    try:
+        threats = teams_data.threats_against(*scope)
+    except Exception:  # noqa: BLE001 - not loaded is not the same as no weakness
+        threats = None
+    if threats is None:
+        st.caption(teams_beware.WAITING)
+    else:
+        st.markdown(team_visuals.hurt_html(threats, p["league_teams"]), unsafe_allow_html=True)
 
-    from src.ui.views import teams_beware  # noqa: PLC0415 - small module, loaded on demand
-    teams_beware.render(league_code, season_label, team_id)
-
-    _fixtures(league_code, season_label, team_id, p["ls_row"]["data_through"])
-
-    st.markdown(theme.section_label_html("Home and away"), unsafe_allow_html=True)
-    st.dataframe(p["split"], width="stretch")
-
-    _notes_and_export("team", league_code, season_label, team_id,
-                      lambda notes: report_html(league_code, season_label, team_id, notes),
-                      report_title(p["team_name"], league_code, season_label))
+    t_fixtures, t_split, t_all, t_report = st.tabs(
+        ["Fixtures", "Home and away", "All numbers", "Report"])
+    with t_fixtures:
+        _fixtures(fx, *scope, p["ls_row"]["data_through"])
+    with t_split:
+        st.dataframe(p["split"], width="stretch")
+    with t_all:
+        st.dataframe(all_numbers(p["season_rows"]), hide_index=True, width="stretch")
+        st.caption("Rank 1 is the highest number, which is not always the best one.")
+    with t_report:
+        _notes_and_export("team", *scope,
+                          lambda notes: report_html(*scope, notes),
+                          report_title(p["team_name"], league_code, season_label))
 
 
 def _notes_and_export(kind: str, league_code: str, season_label: str, key, build,

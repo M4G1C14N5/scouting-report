@@ -40,6 +40,14 @@ def test_missing_marts_are_named(tmp_path):
         teams_loader.read_team_tables(path)
 
 
+def test_only_reads_the_named_marts(tmp_path, capsys):
+    path = tmp_path / "w.duckdb"
+    _warehouse(path, skip=("team_threats",))  # a mart it was not asked for may be missing
+    assert teams_loader.main(["--dry-run", "--warehouse", str(path), "--only", "team_lineup"]) == 0
+    out = capsys.readouterr().out
+    assert "team_lineup_v2: 1 rows" in out and "team_style_profile_v2" not in out
+
+
 def test_dry_run_writes_nothing(tmp_path, capsys):
     path = tmp_path / "w.duckdb"
     _warehouse(path)

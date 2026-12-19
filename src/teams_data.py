@@ -155,6 +155,13 @@ def fixtures(league_code: str, season_label: str, team_id: int) -> pd.DataFrame:
 
 
 @st.cache_data(ttl=TTL, show_spinner=False)
+def lineup(league_code: str, season_label: str, team_id: int) -> pd.DataFrame:
+    """The most regular starter in each place of the team's main formation, keeper first."""
+    rows = _read("team_lineup", _scope(league_code, season_label, team_id=team_id))
+    return rows.sort_values(["grid_row", "grid_col"]).reset_index(drop=True)
+
+
+@st.cache_data(ttl=TTL, show_spinner=False)
 def review(fixture_id: int, team_id: int) -> pd.DataFrame:
     """For a played match: did each flagged danger happen?"""
     return _read("team_match_review", {"fixture_id": fixture_id, "team_id": team_id})

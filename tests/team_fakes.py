@@ -162,6 +162,18 @@ def team_index() -> pd.DataFrame:
                  "league_rank", "league_teams"]].sort_values("league_rank").reset_index(drop=True)
 
 
+def lineup() -> pd.DataFrame:
+    """Team 1's 4-3-3 (its keeper's place stays open); the other teams have no rows."""
+    grids = [f"{r}:{c}" for r, n in ((2, 4), (3, 3), (4, 3)) for c in range(1, n + 1)]
+    names = ["Left Back", "A. Stopper", "Virgil van Dijk", "Right Back", "M. One", "M. Two",
+             "J. O&apos;Three", "Vinícius Júnior", "N. Nine", "B. Runner"]
+    return pd.DataFrame([dict(
+        **LEAGUE, team_id=1, grid=g, grid_row=int(g[0]), grid_col=int(g[2]), player_id=700 + i,
+        player_name=name, starts_here=1 if i == 0 else 20, formation="4-3-3",
+        formation_matches=24, second_formation="4-4-2", second_formation_matches=14,
+        team_matches=38) for i, (g, name) in enumerate(zip(grids, names))])
+
+
 def _where(frame: pd.DataFrame, **eq) -> pd.DataFrame:
     for column, value in eq.items():
         frame = frame[frame[column] == value]
@@ -192,6 +204,7 @@ def patch(monkeypatch) -> None:
                                                      opponent_id=o)),
         "fixtures": lambda lc, sl, t: _where(fixtures(), **scope(lc, sl), team_id=t)
         .sort_values("kickoff_utc").reset_index(drop=True),
+        "lineup": lambda lc, sl, t: _where(lineup(), **scope(lc, sl), team_id=t),
         "review": lambda f, t: _where(review(), fixture_id=f, team_id=t),
     }
     for name, fn in readers.items():
